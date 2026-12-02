@@ -12,7 +12,16 @@ class HijriService {
     return _instance!;
   }
 
-  HijriCalendar get today => HijriCalendar.now();
+  /// Manual correction in days (-2..+2) to match the official moon sighting (Dar al-Ifta).
+  static int adjustDays = 0;
+
+  HijriCalendar get today => hijriOn(DateTime.now());
+
+  HijriCalendar hijriOn(DateTime date) =>
+      HijriCalendar.fromDate(date.add(Duration(days: adjustDays)));
+
+  bool isRamadanOn(DateTime date) =>
+      _simulateRamadan || hijriOn(date).hMonth == AppConstants.ramadanMonth;
 
   String get hijriDateFormatted {
     final hijri = today;
