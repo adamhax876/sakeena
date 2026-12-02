@@ -111,159 +111,19 @@ class MainActivity: FlutterActivity() {
         }
     }
     
-    /**
-     * Schedule a native Android alarm to play Adhan at the specified time.
-     * This uses Android's AlarmManager with exact timing and triggers AdhanAlarmReceiver.
-     */
-    private fun scheduleNativeAdhanAlarm(timeMillis: Long, alarmId: Int): Boolean {
-        return try {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
-            val intent = Intent(this, AdhanAlarmReceiver::class.java).apply {
-                action = AdhanAlarmReceiver.ACTION_PLAY_ADHAN
-            }
-            
-            val pendingIntent = PendingIntent.getBroadcast(
-                this,
-                alarmId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            
-            // Use setAlarmClock for highest priority (will show in status bar and wake device)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                val alarmClockInfo = AlarmManager.AlarmClockInfo(timeMillis, pendingIntent)
-                alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeMillis, pendingIntent)
-            }
-            
-            Log.d(TAG, "Scheduled adhan alarm at $timeMillis with ID $alarmId")
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error scheduling adhan alarm", e)
-            false
-        }
-    }
-    
-    /**
-     * Schedule a native Android alarm to play morning broadcast at the specified time.
-     */
-    private fun scheduleNativeBroadcastAlarm(timeMillis: Long): Boolean {
-        return try {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
-            val intent = Intent(this, AdhanAlarmReceiver::class.java).apply {
-                action = AdhanAlarmReceiver.ACTION_PLAY_BROADCAST
-            }
-            
-            val pendingIntent = PendingIntent.getBroadcast(
-                this,
-                9999,  // Fixed ID for broadcast alarm
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                val alarmClockInfo = AlarmManager.AlarmClockInfo(timeMillis, pendingIntent)
-                alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeMillis, pendingIntent)
-            }
-            
-            Log.d(TAG, "Scheduled broadcast alarm at $timeMillis")
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error scheduling broadcast alarm", e)
-            false
-        }
-    }
-    
-    /**
-     * Schedule a native Android alarm to play Pre-Maghrib Quran at the specified time.
-     */
-    private fun scheduleNativePreMaghribQuranAlarm(timeMillis: Long): Boolean {
-        return try {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
-            val intent = Intent(this, AdhanAlarmReceiver::class.java).apply {
-                action = AdhanAlarmReceiver.ACTION_PLAY_PRE_MAGHRIB_QURAN
-            }
-            
-            val pendingIntent = PendingIntent.getBroadcast(
-                this,
-                760,  // Fixed ID for Pre-Maghrib Quran alarm
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                val alarmClockInfo = AlarmManager.AlarmClockInfo(timeMillis, pendingIntent)
-                alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeMillis, pendingIntent)
-            }
-            
-            Log.d(TAG, "Scheduled pre-Maghrib Quran alarm at $timeMillis")
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error scheduling pre-Maghrib Quran alarm", e)
-            false
-        }
-    }
-    
-    /**
-     * Schedule a native Android alarm to play Iftar Cannon at the specified time.
-     */
-    private fun scheduleNativeIftarCannonAlarm(timeMillis: Long): Boolean {
-        return try {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
-            val intent = Intent(this, AdhanAlarmReceiver::class.java).apply {
-                action = AdhanAlarmReceiver.ACTION_PLAY_IFTAR_CANNON
-            }
-            
-            val pendingIntent = PendingIntent.getBroadcast(
-                this,
-                761,  // Fixed ID for Iftar Cannon alarm
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                val alarmClockInfo = AlarmManager.AlarmClockInfo(timeMillis, pendingIntent)
-                alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeMillis, pendingIntent)
-            }
-            
-            Log.d(TAG, "Scheduled iftar cannon alarm at $timeMillis")
-            true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error scheduling iftar cannon alarm", e)
-            false
-        }
-    }
-    
-    /**
-     * Cancel a previously scheduled alarm.
-     */
+    private fun scheduleNativeAdhanAlarm(timeMillis: Long, alarmId: Int): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_ADHAN, alarmId, timeMillis)
+
+    private fun scheduleNativeBroadcastAlarm(timeMillis: Long): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_BROADCAST, 9999, timeMillis)
+
+    private fun scheduleNativePreMaghribQuranAlarm(timeMillis: Long): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_PRE_MAGHRIB_QURAN, 760, timeMillis)
+
+    private fun scheduleNativeIftarCannonAlarm(timeMillis: Long): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_IFTAR_CANNON, 761, timeMillis)
+
     private fun cancelNativeAlarm(alarmId: Int) {
-        try {
-            val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            
-            val intent = Intent(this, AdhanAlarmReceiver::class.java)
-            val pendingIntent = PendingIntent.getBroadcast(
-                this,
-                alarmId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            
-            alarmManager.cancel(pendingIntent)
-            Log.d(TAG, "Cancelled alarm with ID $alarmId")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error cancelling alarm", e)
-        }
+        NativeAlarms.cancel(this, alarmId)
     }
 }
