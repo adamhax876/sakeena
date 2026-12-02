@@ -53,6 +53,7 @@
         <!-- Custom Prayer Notification Service -->
         <service
             android:name=".PrayerNotificationService"
+            android:stopWithTask="false"
             android:foregroundServiceType="specialUse"
             android:exported="false">
             <property
@@ -63,6 +64,7 @@
         <!-- Native Adhan Audio Service for uninterruptible playback -->
         <service
             android:name=".AdhanAudioService"
+            android:stopWithTask="false"
             android:foregroundServiceType="mediaPlayback"
             android:exported="false" />
         
