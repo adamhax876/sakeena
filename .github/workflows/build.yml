@@ -16,8 +16,11 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.24.5'
           channel: stable
           cache: true
+      - name: Drop the Windows-only Java path (CI only, repo file untouched on disk)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
       - run: flutter --version
       - run: flutter pub get
       - name: Analyze (report only)
