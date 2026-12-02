@@ -184,13 +184,13 @@ class _SakeenaAppState extends State<SakeenaApp> {
         ('isha', PrayerTimeService.instance.isha, 5),
       ];
       
+      // Native code reads this to know if Maghrib should use the Ramadan voice.
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('is_ramadan_today', HijriService.instance.isRamadan);
+
       for (final prayer in prayers) {
         final time = prayer.$2;
         if (time != null && time.isAfter(DateTime.now())) {
-          // Save the alarm ID for this prayer so native code knows which prayer
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setInt('next_prayer_alarm_id', prayer.$3);
-          
           await NativeAudioService.instance.scheduleAdhanAlarm(time, prayer.$3);
           debugPrint('Main: Scheduled native adhan for ${prayer.$1} at $time');
         }
