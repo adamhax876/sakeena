@@ -5,6 +5,9 @@ on:
     branches: ['fix/**']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -38,6 +41,16 @@ jobs:
         with:
           name: sakeena-debug-apk
           path: build/app/outputs/flutter-apk/*-debug.apk
+      - name: Publish test APK as a GitHub pre-release (arm64 only, debug build)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk sakeena-test-arm64.apk
+          gh release create "test-build-${{ github.run_number }}" sakeena-test-arm64.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "Sakeena TEST build ${{ github.run_number }} (debug, not for release)" \
+            --notes "Test build from branch fix/alarm-reliability. Debug APK for 64-bit ARM phones (Realme 6). Not a final release."
 
   smoke:
     needs: build
