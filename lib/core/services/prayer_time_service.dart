@@ -9,6 +9,7 @@ class PrayerTimeService {
   Coordinates? _coordinates;
   String? _cityName;
   String? _countryName;
+  String _methodKey = 'egyptian';
   final Location _location = Location();
 
   PrayerTimeService._();
@@ -31,6 +32,7 @@ class PrayerTimeService {
     final prefs = await SharedPreferences.getInstance();
     final lat = prefs.getDouble(AppConstants.keyLatitude);
     final lng = prefs.getDouble(AppConstants.keyLongitude);
+    _methodKey = prefs.getString(AppConstants.keyCalculationMethod) ?? 'egyptian';
     _cityName = prefs.getString(AppConstants.keyCityName);
     _countryName = prefs.getString(AppConstants.keyCountryName);
     
@@ -97,11 +99,35 @@ class PrayerTimeService {
   void _calculatePrayerTimes() {
     if (_coordinates == null) return;
 
-    final params = CalculationMethod.egyptian.getParameters();
+    _prayerTimes = timesFor(DateTime.now());
+  }
+
+  CalculationParameters _params() {
+    final method = switch (_methodKey) {
+      'umm_al_qura' => CalculationMethod.umm_al_qura,
+      'muslim_world_league' => CalculationMethod.muslim_world_league,
+      'karachi' => CalculationMethod.karachi,
+      'dubai' => CalculationMethod.dubai,
+      'kuwait' => CalculationMethod.kuwait,
+      'qatar' => CalculationMethod.qatar,
+      _ => CalculationMethod.egyptian,
+    };
+    final params = method.getParameters();
     params.madhab = Madhab.shafi;
-    
-    final date = DateComponents.from(DateTime.now());
-    _prayerTimes = PrayerTimes(_coordinates!, date, params);
+    return params;
+  }
+
+  /// Prayer times for any day (used to schedule alarms days ahead).
+  PrayerTimes? timesFor(DateTime day) {
+    if (_coordinates == null) return null;
+    return PrayerTimes(_coordinates!, DateComponents.from(day), _params());
+  }
+
+  /// Call after the calculation method setting changes.
+  Future<void> reloadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    _methodKey = prefs.getString(AppConstants.keyCalculationMethod) ?? 'egyptian';
+    _calculatePrayerTimes();
   }
 
   PrayerTimes? get prayerTimes => _prayerTimes;
@@ -165,7 +191,8 @@ class PrayerTimeService {
         final fajrTime = _prayerTimes!.fajr;
         if (DateTime.now().isAfter(fajrTime)) {
           // Return tomorrow's Fajr
-          return fajrTime.add(const Duration(days: 1));
+          return timesFor(DateTime.now().add(const Duration(days: 1)))?.fajr ??
+              fajrTime.add(const Duration(days: 1));
         }
         return fajrTime;
       case 'sunrise':
