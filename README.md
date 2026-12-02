@@ -18,3 +18,4 @@ Open Settings > "الدقة والتشغيل" > "منع إغلاق الأذان 
 
 ## Build
 `flutter pub get` then `flutter run` (or `flutter build apk --release`). Release builds are still signed with the debug key; create your own keystore before publishing.
+
