@@ -2,6 +2,7 @@ package com.sakeena.sakeena
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -70,7 +71,8 @@ class MainActivity: FlutterActivity() {
                 "scheduleAdhanAlarm" -> {
                     val timeMillis = call.argument<Long>("timeMillis") ?: 0L
                     val alarmId = call.argument<Int>("alarmId") ?: 0
-                    val success = scheduleNativeAdhanAlarm(timeMillis, alarmId)
+                    val ramadan = call.argument<Boolean>("ramadan") ?: false
+                    val success = NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_ADHAN, alarmId, timeMillis, ramadan)
                     result.success(success)
                 }
                 "scheduleBroadcastAlarm" -> {
@@ -87,6 +89,9 @@ class MainActivity: FlutterActivity() {
                     val timeMillis = call.argument<Long>("timeMillis") ?: 0L
                     val success = scheduleNativeIftarCannonAlarm(timeMillis)
                     result.success(success)
+                }
+                "openAutoStartSettings" -> {
+                    result.success(openAutoStartSettings())
                 }
                 "cancelAlarm" -> {
                     val alarmId = call.argument<Int>("alarmId") ?: 0
@@ -111,6 +116,36 @@ class MainActivity: FlutterActivity() {
         }
     }
     
+    /** Opens the phone maker's "auto-start / background run" page when we know it, else the app page. */
+    private fun openAutoStartSettings(): String {
+        val candidates = listOf(
+            "com.coloros.safecenter" to "com.coloros.safecenter.startupapp.StartupAppListActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+            "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+            "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+            "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"
+        )
+        for ((pkg, cls) in candidates) {
+            try {
+                val intent = Intent().setComponent(ComponentName(pkg, cls)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                return "oem"
+            } catch (e: Exception) {
+                Log.d(TAG, "No autostart page $pkg/$cls")
+            }
+        }
+        return try {
+            val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.parse("package:$packageName"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            "app"
+        } catch (e: Exception) {
+            "none"
+        }
+    }
+
     private fun scheduleNativeAdhanAlarm(timeMillis: Long, alarmId: Int): Boolean =
         NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_ADHAN, alarmId, timeMillis)
 
