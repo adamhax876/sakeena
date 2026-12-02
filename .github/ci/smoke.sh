@@ -40,10 +40,14 @@ adb shell cat $STORE > $O/store_after_launch.xml 2>&1
 say "info: saved native alarms after launch: $(grep -c '<string name=' $O/store_after_launch.xml 2>/dev/null)"
 
 setm() {
-  adb shell cat $PREFS > $O/p.xml
-  sed -e 's|<string name="flutter.selected_muezzin">[^<]*</string>||' -e "s|</map>|<string name=\"flutter.selected_muezzin\">$1</string></map>|" $O/p.xml > $O/p2.xml
+  adb shell cat $PREFS > $O/p.xml 2>/dev/null
+  if grep -q "<map" $O/p.xml; then
+    sed -e 's|<string name="flutter.selected_muezzin">[^<]*</string>||' -e "s|</map>|<string name=\"flutter.selected_muezzin\">$1</string></map>|" $O/p.xml > $O/p2.xml
+  else
+    printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="flutter.selected_muezzin">%s</string></map>\n' "$1" > $O/p2.xml
+  fi
   adb push $O/p2.xml /data/local/tmp/p2.xml >/dev/null
-  adb shell "cat /data/local/tmp/p2.xml > $PREFS"
+  adb shell "mkdir -p /data/data/$P/shared_prefs; cat /data/local/tmp/p2.xml > $PREFS; chown $UID_APP:$UID_APP $PREFS; chmod 660 $PREFS; restorecon $PREFS" >/dev/null 2>&1
   say "info prefs after setm: $(adb shell grep -o 'selected_muezzin[^/]*' $PREFS | tr -d '\r')"
 }
 
