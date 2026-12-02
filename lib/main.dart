@@ -22,6 +22,7 @@ import 'features/onboarding/permissions_screen.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/qibla/qibla_screen.dart';
 import 'core/services/native_audio_service.dart';
+import 'core/services/audio_service.dart';
 import 'core/services/native_adhan_scheduler.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -279,7 +280,43 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
           builder: (context, child) {
             return Directionality(
               textDirection: TextDirection.rtl,
-              child: child!,
+              child: Stack(
+                children: [
+                  child!,
+                  // Stop button for any audio played inside the app (adhan preview, broadcast...)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AudioService.instance.playing,
+                    builder: (context, isPlaying, _) {
+                      if (!isPlaying) return const SizedBox.shrink();
+                      return Positioned(
+                        left: 16,
+                        bottom: 96,
+                        child: Material(
+                          color: Colors.red.shade700,
+                          elevation: 6,
+                          borderRadius: BorderRadius.circular(28),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: () => AudioService.instance.stop(),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.stop, color: Colors.white),
+                                  SizedBox(width: 8),
+                                  Text('إيقاف الصوت',
+                                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             );
           },
         );
