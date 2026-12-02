@@ -33,11 +33,11 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
         continue-on-error: true
       - name: Build debug APK
-        run: flutter build apk --debug
+        run: flutter build apk --debug --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
           name: sakeena-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/*-debug.apk
 
   smoke:
     needs: build
@@ -59,7 +59,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            adb install -r app-debug.apk
+            adb install -r app-x86_64-debug.apk
             adb shell pm grant com.sakeena.sakeena android.permission.POST_NOTIFICATIONS || true
             adb shell pm grant com.sakeena.sakeena android.permission.ACCESS_FINE_LOCATION || true
             adb shell monkey -p com.sakeena.sakeena -c android.intent.category.LAUNCHER 1
