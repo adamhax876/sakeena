@@ -42,7 +42,7 @@ jobs:
           name: sakeena-debug-apk
           path: build/app/outputs/flutter-apk/*-debug.apk
       - name: Publish test APK as a GitHub pre-release (arm64 only, debug build)
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,6 +57,7 @@ jobs:
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: sakeena-debug-apk
@@ -71,25 +72,9 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: |
-            adb install -r app-x86_64-debug.apk
-            adb shell pm grant com.sakeena.sakeena android.permission.POST_NOTIFICATIONS || true
-            adb shell pm grant com.sakeena.sakeena android.permission.ACCESS_FINE_LOCATION || true
-            adb shell monkey -p com.sakeena.sakeena -c android.intent.category.LAUNCHER 1
-            sleep 25
-            adb exec-out screencap -p > screen1.png
-            adb logcat -d > logcat.txt
-            adb shell pidof com.sakeena.sakeena
-            if grep -q "FATAL EXCEPTION" logcat.txt; then echo "CRASH FOUND"; grep -A15 "FATAL EXCEPTION" logcat.txt | head -60; exit 1; fi
-            adb shell am force-stop com.sakeena.sakeena
-            adb reboot
-            adb wait-for-device
-            sleep 60
-            adb logcat -d | grep -E "BootReceiver|NativeAlarms" | head -20 || true
+          script: bash .github/ci/smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: smoke-output
-          path: |
-            screen1.png
-            logcat.txt
+          path: smoke-out/
