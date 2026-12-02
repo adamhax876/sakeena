@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:vibration/vibration.dart';
@@ -38,13 +39,16 @@ class _QiblaScreenState extends State<QiblaScreen> with TickerProviderStateMixin
 
   @override
   void dispose() {
+    _compassSub?.cancel();
     _pulseController.dispose();
     _glowController.dispose();
     super.dispose();
   }
 
+  StreamSubscription<CompassEvent>? _compassSub;
+
   void _listenToCompass() {
-    FlutterCompass.events?.listen((event) {
+    _compassSub = FlutterCompass.events?.listen((event) {
       if (mounted) {
         setState(() {
           _heading = event.heading;
