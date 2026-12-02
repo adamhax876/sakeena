@@ -44,6 +44,7 @@ setm() {
   sed -e 's|<string name="flutter.selected_muezzin">[^<]*</string>||' -e "s|</map>|<string name=\"flutter.selected_muezzin\">$1</string></map>|" $O/p.xml > $O/p2.xml
   adb push $O/p2.xml /data/local/tmp/p2.xml >/dev/null
   adb shell "cat /data/local/tmp/p2.xml > $PREFS"
+  say "info prefs after setm: $(adb shell grep -o 'selected_muezzin[^/]*' $PREFS | tr -d '\r')"
 }
 
 remove_task() {
@@ -85,6 +86,8 @@ cycle() {
   NOW2=$(adb shell date +%s | tr -d '\r'); WAIT=$(( NOW + SECS - NOW2 + 12 )); [ $WAIT -gt 0 ] && sleep $WAIT
   adb logcat -d > $O/logcat_fire_$M.txt
   grep -q "AdhanAlarmReceiver.*Alarm received: com.sakeena.ACTION_ALARM_ADHAN" $O/logcat_fire_$M.txt && say "PASS [$M] alarm fired and receiver ran after swipe-away" || say "FAIL [$M] receiver did not run"
+  say "info [$M] log: $(grep -E 'Muezzin from prefs|Starting adhan with muezzin|Playing resource ID|playAudio called' $O/logcat_fire_$M.txt | sed 's/^.*D //' | tr '\n' ';')"
+  say "info [$M] prefs at fire: $(adb shell grep -o 'selected_muezzin[^/]*' $PREFS | tr -d '\r')"
   grep -q "Muezzin from prefs: $M" $O/logcat_fire_$M.txt && say "PASS [$M] muezzin read = $M" || say "FAIL [$M] muezzin not read as $M"
   grep -q "Playing resource ID" $O/logcat_fire_$M.txt && say "PASS [$M] raw audio resource found" || say "FAIL [$M] audio resource missing"
   grep -q "Audio playback started" $O/logcat_fire_$M.txt && say "PASS [$M] MediaPlayer started playing" || say "FAIL [$M] audio did not start"
