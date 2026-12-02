@@ -22,6 +22,7 @@ import 'features/onboarding/permissions_screen.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/qibla/qibla_screen.dart';
 import 'core/services/native_audio_service.dart';
+import 'core/services/native_adhan_scheduler.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 void main() async {
@@ -69,7 +70,7 @@ class SakeenaApp extends StatefulWidget {
   State<SakeenaApp> createState() => _SakeenaAppState();
 }
 
-class _SakeenaAppState extends State<SakeenaApp> {
+class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
   late bool _showPermissions;
   bool _showSplash = true;
   
@@ -77,6 +78,24 @@ class _SakeenaAppState extends State<SakeenaApp> {
   void initState() {
     super.initState();
     _showPermissions = widget.showPermissions;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back to the app: recalculate today's times (the day may have changed)
+  // and push the next 14 days of alarms again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_showPermissions && !_showSplash) {
+      PrayerTimeService.instance.refreshPrayerTimes();
+      _scheduleNativeAdhanAlarms();
+      if (mounted) setState(() {});
+    }
   }
 
   void _onSplashComplete() {
@@ -174,32 +193,8 @@ class _SakeenaAppState extends State<SakeenaApp> {
 
   /// Schedule native Android alarms for all prayer times.
   /// Uses AlarmManager → AdhanAlarmReceiver → AdhanAudioService for uninterruptible audio.
-  Future<void> _scheduleNativeAdhanAlarms() async {
-    try {
-      final prayers = [
-        ('fajr', PrayerTimeService.instance.fajr, 1),
-        ('dhuhr', PrayerTimeService.instance.dhuhr, 2),
-        ('asr', PrayerTimeService.instance.asr, 3),
-        ('maghrib', PrayerTimeService.instance.maghrib, 4),
-        ('isha', PrayerTimeService.instance.isha, 5),
-      ];
-      
-      // Native code reads this to know if Maghrib should use the Ramadan voice.
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('is_ramadan_today', HijriService.instance.isRamadan);
+  Future<void> _scheduleNativeAdhanAlarms() => scheduleNativeAdhanWindow();
 
-      for (final prayer in prayers) {
-        final time = prayer.$2;
-        if (time != null && time.isAfter(DateTime.now())) {
-          await NativeAudioService.instance.scheduleAdhanAlarm(time, prayer.$3);
-          debugPrint('Main: Scheduled native adhan for ${prayer.$1} at $time');
-        }
-      }
-    } catch (e) {
-      debugPrint('Main: Error scheduling native adhan alarms: $e');
-    }
-  }
-  
   /// Schedule native Android alarm for 7 AM morning broadcast.
   Future<void> _scheduleNativeBroadcastAlarm() async {
     try {
