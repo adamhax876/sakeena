@@ -7,6 +7,9 @@ import '../../core/services/audio_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
+import '../../core/services/native_audio_service.dart';
+import '../../core/services/native_adhan_scheduler.dart';
+import '../../core/services/prayer_time_service.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -82,6 +85,61 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ).animate().fadeIn(delay: 100.ms).slideX(),
+
+          const SizedBox(height: 24),
+
+          // Accuracy and background section
+          _buildSectionHeader(context, 'الدقة والتشغيل', Icons.tune),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.calculate),
+                  title: const Text('طريقة حساب المواقيت'),
+                  subtitle: Text(_methodName(settings.calculationMethod)),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => _showMethodPicker(context, settings),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.calendar_month),
+                  title: const Text('تعديل التاريخ الهجري'),
+                  subtitle: Text(settings.hijriAdjust == 0
+                      ? 'بدون تعديل'
+                      : (settings.hijriAdjust > 0
+                          ? '+${settings.hijriAdjust} يوم'
+                          : '${settings.hijriAdjust} يوم')),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => _showHijriPicker(context, settings),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.alarm_on),
+                  title: const Text('جرّب الأذان بعد دقيقة'),
+                  subtitle: const Text('اقفل التطبيق واتأكد إن الأذان بيشتغل'),
+                  onTap: () async {
+                    await NativeAudioService.instance.scheduleAdhanAlarm(
+                      DateTime.now().add(const Duration(minutes: 1)),
+                      98,
+                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('هيشتغل الأذان بعد دقيقة. اقفل التطبيق وجرّب.')),
+                      );
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.lock_clock),
+                  title: const Text('منع إغلاق الأذان عند سحب التطبيق'),
+                  subtitle: const Text('ريلمي / أوبو / شاومي / فيفو'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => _showKeepAliveHelp(context),
+                ),
+              ],
+            ),
+          ).animate().fadeIn(delay: 150.ms).slideX(),
 
           const SizedBox(height: 24),
 
@@ -265,6 +323,108 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  static const Map<String, String> _methods = {
+    'egyptian': 'الهيئة المصرية العامة للمساحة',
+    'umm_al_qura': 'أم القرى (مكة)',
+    'muslim_world_league': 'رابطة العالم الإسلامي',
+    'karachi': 'جامعة العلوم الإسلامية كراتشي',
+    'dubai': 'دبي',
+    'kuwait': 'الكويت',
+    'qatar': 'قطر',
+  };
+
+  String _methodName(String key) => _methods[key] ?? _methods['egyptian']!;
+
+  void _showMethodPicker(BuildContext context, SettingsProvider settings) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('طريقة حساب المواقيت', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            ..._methods.entries.map((e) => ListTile(
+                  leading: Icon(
+                    settings.calculationMethod == e.key ? Icons.check_circle : Icons.circle_outlined,
+                  ),
+                  title: Text(e.value),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await settings.setCalculationMethod(e.key);
+                    await PrayerTimeService.instance.reloadSettings();
+                    await scheduleNativeAdhanWindow();
+                  },
+                )),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showHijriPicker(BuildContext context, SettingsProvider settings) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('تعديل التاريخ الهجري', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            for (final d in [-2, -1, 0, 1, 2])
+              ListTile(
+                leading: Icon(settings.hijriAdjust == d ? Icons.check_circle : Icons.circle_outlined),
+                title: Text(d == 0 ? 'بدون تعديل' : (d > 0 ? '+$d يوم' : '$d يوم')),
+                onTap: () async {
+                  Navigator.pop(context);
+                  await settings.setHijriAdjust(d);
+                  await scheduleNativeAdhanWindow();
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showKeepAliveHelp(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('عشان الأذان ميقفلش'),
+        content: const Text(
+          'بعض الموبايلات (ريلمي، أوبو، شاومي، فيفو) بتقفل أي تطبيق لما تسحبه من الشاشة.\n\n'
+          '1. شغّل "التشغيل التلقائي" (Auto-start) لسكينة.\n'
+          '2. من إعدادات البطارية اختار "بدون قيود".\n'
+          '3. افتح الأخيرة (Recents) واضغط مطولاً على سكينة واختار "قفل" (Lock).\n\n'
+          'بعد كده اضغط "جرّب الأذان بعد دقيقة" واتأكد.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
+          ElevatedButton(
+            onPressed: () async {
+              await NativeAudioService.instance.openAutoStartSettings();
+              if (context.mounted) Navigator.pop(context);
+            },
+            child: const Text('افتح الإعدادات'),
+          ),
+        ],
+      ),
     );
   }
 

@@ -25,6 +25,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         const val ACTION_PLAY_IFTAR_CANNON = "com.sakeena.ACTION_ALARM_IFTAR_CANNON"
         const val EXTRA_MUEZZIN_ID = "muezzin_id"
         const val EXTRA_ALARM_ID = "alarm_id"
+        const val EXTRA_IS_RAMADAN = "is_ramadan"
         
         // Alarm IDs for prayers (from main.dart scheduling)
         const val ALARM_ID_MAGHRIB = 4
@@ -39,7 +40,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_PLAY_ADHAN -> {
                 val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-                var muezzinId = prefs.getString("flutter.selected_muezzin", "makkah") ?: "makkah"
+                var muezzinId = prefs.getString("flutter.selected_muezzin", "refaat") ?: "refaat"
                 
                 // Debug: Log all relevant values
                 Log.d(TAG, "=== DEBUG Prayer Alarm ===")
@@ -48,16 +49,19 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 // Check if Ramadan mode is active
                 val ramadanMode = prefs.getBoolean("flutter.ramadan_mode", false)
                 val autoRamadanMode = prefs.getBoolean("flutter.auto_ramadan_mode", false)
-                val isRamadan = ramadanMode || autoRamadanMode
+                // auto_ramadan_mode is only the "automatic" switch, not "it is Ramadan now".
+                // The app writes is_ramadan_today every time it schedules alarms.
+                // Each alarm carries its own flag (alarms are scheduled 14 days ahead).
+                val isRamadanToday = intent.getBooleanExtra(EXTRA_IS_RAMADAN, prefs.getBoolean("flutter.is_ramadan_today", false))
+                val isRamadan = ramadanMode || (autoRamadanMode && isRamadanToday)
                 Log.d(TAG, "ramadan_mode: $ramadanMode, auto_ramadan_mode: $autoRamadanMode, isRamadan: $isRamadan")
                 
                 // Get alarm ID to identify which prayer this is
                 val requestCode = intent.getIntExtra(EXTRA_ALARM_ID, -1)
-                val nextPrayerAlarmId = prefs.getLong("flutter.next_prayer_alarm_id", -1).toInt()
-                Log.d(TAG, "requestCode: $requestCode, nextPrayerAlarmId: $nextPrayerAlarmId, ALARM_ID_MAGHRIB: $ALARM_ID_MAGHRIB")
+                Log.d(TAG, "requestCode: $requestCode, ALARM_ID_MAGHRIB: $ALARM_ID_MAGHRIB")
                 
                 // For Maghrib during Ramadan, force Sheikh Refaat
-                if (isRamadan && (requestCode == ALARM_ID_MAGHRIB || nextPrayerAlarmId == ALARM_ID_MAGHRIB)) {
+                if (isRamadan && (requestCode % 10 == ALARM_ID_MAGHRIB)) {
                     Log.d(TAG, "Ramadan Maghrib detected - forcing Sheikh Refaat adhan")
                     muezzinId = "refaat"
                 }

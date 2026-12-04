@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
@@ -31,6 +32,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
+    _loadSaved();
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 100),
@@ -46,6 +48,26 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
     super.dispose();
   }
 
+  Future<void> _loadSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    final index = (prefs.getInt('tasbeeh_dhikr_index') ?? 0).clamp(0, _dhikrList.length - 1);
+    if (!mounted) return;
+    setState(() {
+      _dhikrIndex = index;
+      _currentDhikr = _dhikrList[index]['text'];
+      _targetCount = _dhikrList[index]['target'];
+      _count = prefs.getInt('tasbeeh_count') ?? 0;
+      _totalCount = prefs.getInt('tasbeeh_total') ?? 0;
+    });
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('tasbeeh_count', _count);
+    await prefs.setInt('tasbeeh_total', _totalCount);
+    await prefs.setInt('tasbeeh_dhikr_index', _dhikrIndex);
+  }
+
   void _increment() {
     HapticFeedback.lightImpact();
     _animationController.forward().then((_) => _animationController.reverse());
@@ -58,12 +80,14 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
         _showCompletionDialog();
       }
     });
+    _save();
   }
 
   void _reset() {
     setState(() {
       _count = 0;
     });
+    _save();
   }
 
   void _resetAll() {
@@ -71,6 +95,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
       _count = 0;
       _totalCount = 0;
     });
+    _save();
   }
 
   void _nextDhikr() {
@@ -80,6 +105,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
       _targetCount = _dhikrList[_dhikrIndex]['target'];
       _count = 0;
     });
+    _save();
   }
 
   void _showCompletionDialog() {

@@ -50,6 +50,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get lastThirdReminder => _lastThirdReminder;
   bool get azkarAfterPrayer => _azkarAfterPrayer;
   String get calculationMethod => _calculationMethod;
+  int get hijriAdjust => HijriService.adjustDays;
   bool get persistentNotificationEnabled => _persistentNotificationEnabled;
 
   // Computed Properties
@@ -96,6 +97,7 @@ class SettingsProvider extends ChangeNotifier {
     _lastThirdReminder = _prefs.getBool(AppConstants.keyLastThirdReminder) ?? false;
     _azkarAfterPrayer = _prefs.getBool(AppConstants.keyAzkarAfterPrayer) ?? true;
     _calculationMethod = _prefs.getString(AppConstants.keyCalculationMethod) ?? 'egyptian';
+    HijriService.adjustDays = _prefs.getInt('hijri_adjust') ?? 0;
     
     // Load selected theme
     final themeIndex = _prefs.getInt(AppConstants.keySelectedTheme) ?? 0;
@@ -198,6 +200,12 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setCalculationMethod(String value) async {
     _calculationMethod = value;
     await _prefs.setString(AppConstants.keyCalculationMethod, value);
+    notifyListeners();
+  }
+
+  Future<void> setHijriAdjust(int days) async {
+    HijriService.adjustDays = days.clamp(-2, 2);
+    await _prefs.setInt('hijri_adjust', HijriService.adjustDays);
     notifyListeners();
   }
 

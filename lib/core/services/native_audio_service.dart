@@ -61,12 +61,13 @@ class NativeAudioService {
   /// Uses Android's AlarmManager with setAlarmClock for highest priority.
   /// [time] - The DateTime when the adhan should play
   /// [alarmId] - Unique ID for this alarm (use prayer index + day offset)
-  Future<bool> scheduleAdhanAlarm(DateTime time, int alarmId) async {
+  Future<bool> scheduleAdhanAlarm(DateTime time, int alarmId, {bool ramadan = false}) async {
     try {
       final timeMillis = time.millisecondsSinceEpoch;
       final result = await _channel.invokeMethod<bool>('scheduleAdhanAlarm', {
         'timeMillis': timeMillis,
         'alarmId': alarmId,
+        'ramadan': ramadan,
       });
       debugPrint('NativeAudioService: Scheduled adhan alarm at $time with ID $alarmId');
       return result ?? false;
@@ -76,6 +77,16 @@ class NativeAudioService {
     }
   }
   
+  /// Opens the maker-specific auto-start page (Realme/Oppo/Xiaomi...) or the app settings page.
+  Future<String> openAutoStartSettings() async {
+    try {
+      return await _channel.invokeMethod<String>('openAutoStartSettings') ?? 'none';
+    } catch (e) {
+      debugPrint('NativeAudioService: Error opening auto-start settings: $e');
+      return 'none';
+    }
+  }
+
   /// Schedule a native Android alarm to play morning broadcast at the specified time.
   Future<bool> scheduleBroadcastAlarm(DateTime time) async {
     try {

@@ -66,6 +66,12 @@ class PrayerNotificationService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    // App swiped from recents: keep running and make sure every saved alarm is armed.
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        NativeAlarms.rearmAll(this)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         instance = null

@@ -10,10 +10,16 @@ class AudioService {
   String? _currentlyPlaying;
   bool _sessionConfigured = false;
 
+  /// True while the in-app player is playing. The app shows a stop button from this.
+  final ValueNotifier<bool> playing = ValueNotifier<bool>(false);
+
   AudioService._() {
     // Configure audio player for background playback and focus retention
     _player.setReleaseMode(ReleaseMode.stop);
     _player.setPlayerMode(PlayerMode.mediaPlayer);
+    _player.onPlayerStateChanged.listen((state) {
+      playing.value = state == PlayerState.playing;
+    });
   }
 
   static AudioService get instance {
@@ -62,7 +68,7 @@ class AudioService {
       await _player.setVolume(1.0);
       // Path relative to assets folder for AssetSource
       // nasser uses mp3, others use m4a
-      final extension = muezzinId == 'nasser' ? 'mp3' : 'm4a';
+      final extension = const {'nasser', 'sabah', 'aaqib'}.contains(muezzinId) ? 'mp3' : 'm4a';
       final path = 'audio/muezzins/${muezzinId}_adhan.$extension';
       debugPrint('Playing adhan from path: $path');
       await _player.play(AssetSource(path));
@@ -157,6 +163,7 @@ class AudioService {
   }
 
   Future<void> stop() async {
+    playing.value = false;
     await _player.stop();
     _isPlaying = false;
     _currentlyPlaying = null;

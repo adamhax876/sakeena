@@ -22,6 +22,8 @@ import 'features/onboarding/permissions_screen.dart';
 import 'features/splash/splash_screen.dart';
 import 'features/qibla/qibla_screen.dart';
 import 'core/services/native_audio_service.dart';
+import 'core/services/audio_service.dart';
+import 'core/services/native_adhan_scheduler.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 void main() async {
@@ -69,7 +71,7 @@ class SakeenaApp extends StatefulWidget {
   State<SakeenaApp> createState() => _SakeenaAppState();
 }
 
-class _SakeenaAppState extends State<SakeenaApp> {
+class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
   late bool _showPermissions;
   bool _showSplash = true;
   
@@ -77,6 +79,24 @@ class _SakeenaAppState extends State<SakeenaApp> {
   void initState() {
     super.initState();
     _showPermissions = widget.showPermissions;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back to the app: recalculate today's times (the day may have changed)
+  // and push the next 14 days of alarms again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_showPermissions && !_showSplash) {
+      PrayerTimeService.instance.refreshPrayerTimes();
+      _scheduleNativeAdhanAlarms();
+      if (mounted) setState(() {});
+    }
   }
 
   void _onSplashComplete() {
@@ -174,32 +194,8 @@ class _SakeenaAppState extends State<SakeenaApp> {
 
   /// Schedule native Android alarms for all prayer times.
   /// Uses AlarmManager → AdhanAlarmReceiver → AdhanAudioService for uninterruptible audio.
-  Future<void> _scheduleNativeAdhanAlarms() async {
-    try {
-      final prayers = [
-        ('fajr', PrayerTimeService.instance.fajr, 1),
-        ('dhuhr', PrayerTimeService.instance.dhuhr, 2),
-        ('asr', PrayerTimeService.instance.asr, 3),
-        ('maghrib', PrayerTimeService.instance.maghrib, 4),
-        ('isha', PrayerTimeService.instance.isha, 5),
-      ];
-      
-      for (final prayer in prayers) {
-        final time = prayer.$2;
-        if (time != null && time.isAfter(DateTime.now())) {
-          // Save the alarm ID for this prayer so native code knows which prayer
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setInt('next_prayer_alarm_id', prayer.$3);
-          
-          await NativeAudioService.instance.scheduleAdhanAlarm(time, prayer.$3);
-          debugPrint('Main: Scheduled native adhan for ${prayer.$1} at $time');
-        }
-      }
-    } catch (e) {
-      debugPrint('Main: Error scheduling native adhan alarms: $e');
-    }
-  }
-  
+  Future<void> _scheduleNativeAdhanAlarms() => scheduleNativeAdhanWindow();
+
   /// Schedule native Android alarm for 7 AM morning broadcast.
   Future<void> _scheduleNativeBroadcastAlarm() async {
     try {
@@ -284,7 +280,43 @@ class _SakeenaAppState extends State<SakeenaApp> {
           builder: (context, child) {
             return Directionality(
               textDirection: TextDirection.rtl,
-              child: child!,
+              child: Stack(
+                children: [
+                  child!,
+                  // Stop button for any audio played inside the app (adhan preview, broadcast...)
+                  ValueListenableBuilder<bool>(
+                    valueListenable: AudioService.instance.playing,
+                    builder: (context, isPlaying, _) {
+                      if (!isPlaying) return const SizedBox.shrink();
+                      return Positioned(
+                        left: 16,
+                        bottom: 96,
+                        child: Material(
+                          color: Colors.red.shade700,
+                          elevation: 6,
+                          borderRadius: BorderRadius.circular(28),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(28),
+                            onTap: () => AudioService.instance.stop(),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.stop, color: Colors.white),
+                                  SizedBox(width: 8),
+                                  Text('إيقاف الصوت',
+                                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             );
           },
         );

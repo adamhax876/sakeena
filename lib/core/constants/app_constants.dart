@@ -77,6 +77,8 @@ class AppConstants {
     {'id': 'hosary', 'name': 'الشيخ محمود خليل الحصري', 'file': 'hosary_adhan.m4a'},
     {'id': 'abdulbasit', 'name': 'الشيخ عبد الباسط عبد الصمد', 'file': 'abdulbasit_adhan.m4a'},
     {'id': 'makkah', 'name': 'أذان مكة المكرمة', 'file': 'makkah_adhan.m4a'},
+    {'id': 'sabah', 'name': 'صباح فخري', 'file': 'sabah_adhan.mp3'},
+    {'id': 'aaqib', 'name': 'عاقب عزيز', 'file': 'aaqib_adhan.mp3'},
   ];
   
   // Asset Paths

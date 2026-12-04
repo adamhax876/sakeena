@@ -1,0 +1,80 @@
+name: Build and check
+
+on:
+  push:
+    branches: ['fix/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Drop the Windows-only Java path (CI only, repo file untouched on disk)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
+      - name: Install Android platforms
+        run: |
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+          echo "sdkmanager: $SM"
+          yes | $SM --licenses >/dev/null || true
+          $SM "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Analyze (report only)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        continue-on-error: true
+      - name: Build debug APK
+        run: flutter build apk --debug --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakeena-debug-apk
+          path: build/app/outputs/flutter-apk/*-debug.apk
+      - name: Publish test APK as a GitHub pre-release (arm64 only, debug build)
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk sakeena-test-arm64.apk
+          gh release create "test-build-${{ github.run_number }}" sakeena-test-arm64.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "Sakeena TEST build ${{ github.run_number }} (debug, not for release)" \
+            --notes "Test build from branch fix/alarm-reliability. Debug APK for 64-bit ARM phones (Realme 6). Not a final release."
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sakeena-debug-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash .github/ci/smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-output
+          path: smoke-out/
