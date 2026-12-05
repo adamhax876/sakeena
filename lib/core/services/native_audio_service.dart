@@ -143,5 +143,28 @@ class NativeAudioService {
       debugPrint('NativeAudioService: Error cancelling alarm: $e');
     }
   }
-}
 
+  /// Native alarm for a Ramadan reminder with its own action name and unique id.
+  Future<bool> scheduleCustomAlarm(String action, int alarmId, DateTime time) async {
+    try {
+      final result = await _channel.invokeMethod<bool>('scheduleCustomAlarm', {
+        'action': action,
+        'alarmId': alarmId,
+        'timeMillis': time.millisecondsSinceEpoch,
+      });
+      return result ?? false;
+    } catch (e) {
+      debugPrint('NativeAudioService: Error scheduling custom alarm $alarmId: $e');
+      return false;
+    }
+  }
+
+  /// Gives the home-screen widget the coming prayers (JSON list of {name, time}).
+  Future<void> updateWidgetSchedule(String json) async {
+    try {
+      await _channel.invokeMethod('updateWidgetSchedule', {'json': json});
+    } catch (e) {
+      debugPrint('NativeAudioService: Error updating widget schedule: $e');
+    }
+  }
+}
