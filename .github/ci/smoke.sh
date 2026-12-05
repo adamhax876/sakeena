@@ -130,7 +130,7 @@ adb shell "cat /data/local/tmp/px2.xml > $PREFS; chown $UID_APP:$UID_APP $PREFS;
 say "info: saved location lines in prefs: $(adb shell grep -c flutter.latitude $PREFS 2>&1 | tr -d '\r')"
 adb shell settings put global auto_time 0 >/dev/null 2>&1
 adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
-adb shell date 022010002027.00 >/dev/null 2>&1
+adb shell date 020910002027.00 >/dev/null 2>&1
 say "info: emulator date now: $(adb shell date | tr -d '\r')"
 adb logcat -c
 launch; sleep 60
