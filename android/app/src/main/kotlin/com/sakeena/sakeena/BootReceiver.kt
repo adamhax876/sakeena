@@ -10,5 +10,6 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Log.d("BootReceiver", "Received ${intent.action}, re-arming alarms")
         NativeAlarms.rearmAll(context)
+        PrayerWidgetProvider.refreshAll(context)
     }
 }
