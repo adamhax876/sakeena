@@ -90,6 +90,19 @@ class MainActivity: FlutterActivity() {
                     val success = scheduleNativeIftarCannonAlarm(timeMillis)
                     result.success(success)
                 }
+                "scheduleCustomAlarm" -> {
+                    val action = call.argument<String>("action") ?: ""
+                    val timeMillis = call.argument<Long>("timeMillis") ?: 0L
+                    val alarmId = call.argument<Int>("alarmId") ?: 0
+                    val ok = action.isNotEmpty() &&
+                        NativeAlarms.schedule(this, action, alarmId, timeMillis, true)
+                    result.success(ok)
+                }
+                "updateWidgetSchedule" -> {
+                    val json = call.argument<String>("json") ?: "[]"
+                    PrayerWidgetProvider.saveSchedule(this, json)
+                    result.success(true)
+                }
                 "openAutoStartSettings" -> {
                     result.success(openAutoStartSettings())
                 }
