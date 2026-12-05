@@ -23,6 +23,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         const val ACTION_PLAY_BROADCAST = "com.sakeena.ACTION_ALARM_BROADCAST"
         const val ACTION_PLAY_PRE_MAGHRIB_QURAN = "com.sakeena.ACTION_ALARM_PRE_MAGHRIB_QURAN"
         const val ACTION_PLAY_IFTAR_CANNON = "com.sakeena.ACTION_ALARM_IFTAR_CANNON"
+        const val ACTION_SUHOOR_REMINDER = "com.sakeena.ACTION_ALARM_SUHOOR"
         const val EXTRA_MUEZZIN_ID = "muezzin_id"
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_IS_RAMADAN = "is_ramadan"
@@ -32,6 +33,8 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         
         private const val ADHAN_NOTIFICATION_CHANNEL_ID = "adhan_notification_channel"
         private const val ADHAN_NOTIFICATION_ID = 500
+        private const val SUHOOR_CHANNEL_ID = "suhoor_notification_channel"
+        private const val SUHOOR_NOTIFICATION_ID = 501
     }
     
     override fun onReceive(context: Context, intent: Intent) {
@@ -90,9 +93,51 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 Log.d(TAG, "Starting iftar cannon")
                 AdhanAudioService.playIftarCannon(context)
             }
+            ACTION_SUHOOR_REMINDER -> {
+                val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                if (prefs.getBoolean("flutter.suhoor_alarm_enabled", true)) {
+                    Log.d(TAG, "Showing suhoor reminder")
+                    showSuhoorNotification(context)
+                } else {
+                    Log.d(TAG, "Suhoor reminder is disabled")
+                }
+            }
         }
     }
     
+    private fun showSuhoorNotification(context: Context) {
+        try {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    SUHOOR_CHANNEL_ID, "تنبيه السحور", NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "تنبيه السحور قبل الفجر في رمضان"
+                    enableVibration(true)
+                }
+                nm.createNotificationChannel(channel)
+            }
+            val openIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val pi = PendingIntent.getActivity(
+                context, 0, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val notification = NotificationCompat.Builder(context, SUHOOR_CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("وقت السحور 🌙")
+                .setContentText("تسحّروا فإن في السحور بركة. باقي نص ساعة على الفجر")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setAutoCancel(true)
+                .setContentIntent(pi)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .build()
+            nm.notify(SUHOOR_NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing suhoor notification", e)
+        }
+    }
+
     private fun showAdhanNotification(context: Context) {
         try {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
