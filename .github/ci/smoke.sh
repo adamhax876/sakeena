@@ -2,6 +2,9 @@
 # Emulator test for Sakeena. Runs on the CI emulator (Android 14, google_apis, adb root allowed).
 # Never fails the job by itself: it writes smoke-out/summary.txt with PASS/FAIL lines.
 P=com.sakeena.sakeena
+# Every adb call gets a time limit so a stuck call cannot hang the whole job.
+ADB_BIN=$(command -v adb)
+adb() { timeout 90 "$ADB_BIN" "$@"; }
 O=smoke-out
 mkdir -p $O
 S=$O/summary.txt
@@ -160,6 +163,7 @@ grep -q 'AdhanAlarmReceiver.*Showing suhoor reminder' $O/logcat_suhoor.txt && sa
 adb shell dumpsys notification --noredact 2>/dev/null | grep -q 'suhoor_notification_channel' && say "PASS suhoor notification channel exists" || say "WARN suhoor channel not seen in dumpsys"
 adb exec-out screencap -p > $O/suhoor_screen.png 2>/dev/null
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2; adb exec-out screencap -p > $O/suhoor_shade.png 2>/dev/null
+adb shell date $(date -u +%m%d%H%M%Y.%S) >/dev/null 2>&1
 say "=== summary ==="
 grep -c '^PASS' $S | sed 's/^/PASS count: /' | tee -a $S
 grep -c '^FAIL' $S | sed 's/^/FAIL count: /' | tee -a $S
