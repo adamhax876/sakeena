@@ -114,6 +114,45 @@ cycle aaqib 96 120
 
 # UI best effort: Settings test button and stop button
 launch; sleep 10; dumpui ui_home
+# ---- Ramadan window + widget phase: move the emulator clock into Ramadan 2027 ----
+say "=== ramadan window + widget ==="
+if adb shell dumpsys appwidget 2>/dev/null | grep -q "PrayerWidgetProvider"; then say "PASS widget provider registered with AppWidgetService"; else say "FAIL widget provider not registered"; fi
+adb shell am force-stop $P; sleep 2
+adb shell settings put global auto_time 0 >/dev/null 2>&1
+adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
+adb shell date 022010002027.00 >/dev/null 2>&1
+say "info: emulator date now: $(adb shell date | tr -d '\r')"
+adb logcat -c
+launch; sleep 45
+adb shell cat $STORE > $O/store_ramadan.xml 2>&1
+adb shell cat /data/data/$P/shared_prefs/sakeena_widget.xml > $O/widget_store.xml 2>&1
+SU=$(grep -c 'ACTION_ALARM_SUHOOR' $O/store_ramadan.xml)
+CA=$(grep -c 'ACTION_ALARM_IFTAR_CANNON' $O/store_ramadan.xml)
+QU=$(grep -c 'ACTION_ALARM_PRE_MAGHRIB_QURAN' $O/store_ramadan.xml)
+AD=$(grep -c 'ACTION_ALARM_ADHAN' $O/store_ramadan.xml)
+say "info: saved alarms in Ramadan window: suhoor=$SU cannon=$CA quran=$QU adhan=$AD"
+[ "$SU" -ge 20 ] && say "PASS suhoor alarms saved for many days ($SU)" || say "FAIL suhoor alarms for few days ($SU)"
+[ "$CA" -ge 20 ] && say "PASS iftar cannon alarms saved for many days ($CA)" || say "FAIL iftar cannon alarms for few days ($CA)"
+[ "$QU" -ge 20 ] && say "PASS pre-Maghrib Quran alarms saved for many days ($QU)" || say "FAIL pre-Maghrib Quran alarms for few days ($QU)"
+adb shell dumpsys alarm > $O/alarm_dump_ramadan.txt 2>&1
+say "info: suhoor entries in AlarmManager dump: $(grep -c 'ACTION_ALARM_SUHOOR' $O/alarm_dump_ramadan.txt)"
+grep -q 'name="schedule"' $O/widget_store.xml && say "PASS widget schedule saved by the app" || say "FAIL widget schedule missing"
+adb logcat -d > $O/logcat_ramadan.txt
+grep -E 'PrayerWidget' $O/logcat_ramadan.txt | tail -3 | sed 's/^/info widget log: /' | tee -a $S
+grep -q 'PrayerWidget.*refreshAll: next prayer [^n]' $O/logcat_ramadan.txt && say "PASS widget finds the next prayer" || say "FAIL widget did not find a next prayer"
+# fire a suhoor alarm for real: seed one 40s ahead
+NOW=$(adb shell date +%s | tr -d '\r'); T=$(( (NOW + 40) * 1000 ))
+adb shell am force-stop $P; sleep 2
+printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="7003">{"action":"com.sakeena.ACTION_ALARM_SUHOOR","time":%s,"ramadan":true}</string></map>\n' $T > $O/store_su.xml
+adb push $O/store_su.xml /data/local/tmp/store_su.xml >/dev/null
+adb shell "cat /data/local/tmp/store_su.xml > $STORE; chown $UID_APP:$UID_APP $STORE; chmod 660 $STORE; restorecon $STORE" >/dev/null 2>&1
+adb logcat -c
+adb shell am broadcast -a android.intent.action.TIME_SET -n $P/.BootReceiver >/dev/null 2>&1; sleep 55
+adb logcat -d > $O/logcat_suhoor.txt
+grep -q 'AdhanAlarmReceiver.*Showing suhoor reminder' $O/logcat_suhoor.txt && say "PASS suhoor alarm fired and showed the reminder" || say "FAIL suhoor alarm did not fire"
+adb shell dumpsys notification --noredact 2>/dev/null | grep -q 'suhoor_notification_channel' && say "PASS suhoor notification channel exists" || say "WARN suhoor channel not seen in dumpsys"
+adb exec-out screencap -p > $O/suhoor_screen.png 2>/dev/null
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 2; adb exec-out screencap -p > $O/suhoor_shade.png 2>/dev/null
 say "=== summary ==="
 grep -c '^PASS' $S | sed 's/^/PASS count: /' | tee -a $S
 grep -c '^FAIL' $S | sed 's/^/FAIL count: /' | tee -a $S
