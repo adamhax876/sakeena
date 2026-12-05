@@ -77,6 +77,7 @@
                 <action android:name="com.sakeena.ACTION_ALARM_BROADCAST" />
                 <action android:name="com.sakeena.ACTION_ALARM_PRE_MAGHRIB_QURAN" />
                 <action android:name="com.sakeena.ACTION_ALARM_IFTAR_CANNON" />
+                <action android:name="com.sakeena.ACTION_ALARM_SUHOOR" />
             </intent-filter>
         </receiver>
         
@@ -99,6 +100,17 @@
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
             </intent-filter>
+        </receiver>
+
+        <!-- Home-screen widget: next prayer and its time -->
+        <receiver android:name=".PrayerWidgetProvider" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.sakeena.ACTION_WIDGET_REFRESH" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/prayer_widget_info" />
         </receiver>
 
         <!-- Receiver for notification actions -->
