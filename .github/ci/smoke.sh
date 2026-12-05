@@ -121,10 +121,10 @@ launch; sleep 10; dumpui ui_home
 say "=== ramadan window + widget ==="
 if adb shell dumpsys appwidget 2>/dev/null | grep -q "PrayerWidgetProvider"; then say "PASS widget provider registered with AppWidgetService"; else say "FAIL widget provider not registered"; fi
 adb shell am force-stop $P; sleep 2
-# The emulator has no GPS fix, so give the app a saved location (Cairo) like a phone that already got one.
+# The emulator has no GPS fix and the app waits on its permissions screen at first start, so seed a saved location (Cairo) and mark permissions as done, like a phone that already got one.
 adb shell cat $PREFS > $O/px.xml 2>/dev/null
-sed -e 's|<string name="flutter.latitude">[^<]*</string>||' -e 's|<string name="flutter.longitude">[^<]*</string>||' \
-    -e 's|</map>|<string name="flutter.latitude">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu30.0444</string><string name="flutter.longitude">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu31.2357</string></map>|' $O/px.xml > $O/px2.xml
+sed -e 's|<string name="flutter.latitude">[^<]*</string>||' -e 's|<string name="flutter.longitude">[^<]*</string>||' -e 's|<boolean name="flutter.permissions_granted"[^>]*>||' -e 's|<boolean name="flutter.battery_optimization_requested"[^>]*>||' \
+    -e 's|</map>|<boolean name="flutter.permissions_granted" value="true" /><boolean name="flutter.battery_optimization_requested" value="true" /><string name="flutter.latitude">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu30.0444</string><string name="flutter.longitude">VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu31.2357</string></map>|' $O/px.xml > $O/px2.xml
 adb push $O/px2.xml /data/local/tmp/px2.xml >/dev/null
 adb shell "cat /data/local/tmp/px2.xml > $PREFS; chown $UID_APP:$UID_APP $PREFS; chmod 660 $PREFS; restorecon $PREFS" >/dev/null 2>&1
 say "info: saved location lines in prefs: $(adb shell grep -c flutter.latitude $PREFS 2>&1 | tr -d '\r')"
@@ -133,7 +133,7 @@ adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
 adb shell date 022010002027.00 >/dev/null 2>&1
 say "info: emulator date now: $(adb shell date | tr -d '\r')"
 adb logcat -c
-launch; sleep 45
+launch; sleep 60
 adb shell cat $STORE > $O/store_ramadan.xml 2>&1
 adb shell cat /data/data/$P/shared_prefs/sakeena_widget.xml > $O/widget_store.xml 2>&1
 SU=$(grep -c 'ACTION_ALARM_SUHOOR' $O/store_ramadan.xml)
