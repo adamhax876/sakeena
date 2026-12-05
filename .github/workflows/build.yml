@@ -54,6 +54,7 @@ jobs:
 
   smoke:
     needs: build
+    timeout-minutes: 30
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
@@ -72,7 +73,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: bash .github/ci/smoke.sh
+          script: timeout 20m bash .github/ci/smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
