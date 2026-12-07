@@ -41,16 +41,19 @@ jobs:
         with:
           name: sakeena-debug-apk
           path: build/app/outputs/flutter-apk/*-debug.apk
-      - name: Publish test APK as a GitHub pre-release (arm64 only, debug build)
+      - name: Publish test APK as a GitHub pre-release (all ABIs, debug build)
         if: github.event_name == 'push' && contains(github.event.head_commit.message, '[apk]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk sakeena-test-arm64.apk
-          gh release create "test-build-${{ github.run_number }}" sakeena-test-arm64.apk \
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk out/sakeena-test-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk out/sakeena-test-arm32.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-debug.apk out/sakeena-test-x86_64.apk
+          gh release create "test-build-${{ github.run_number }}" out/sakeena-test-arm64.apk out/sakeena-test-arm32.apk out/sakeena-test-x86_64.apk \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
-            --title "Sakeena TEST build ${{ github.run_number }} (debug, not for release)" \
-            --notes "Test build from branch fix/alarm-reliability. Debug APK for 64-bit ARM phones (Realme 6). Not a final release."
+            --title "Sakeena TEST build ${{ github.run_number }}" \
+            --notes-file .github/ci/release-notes.md
 
   smoke:
     needs: build
