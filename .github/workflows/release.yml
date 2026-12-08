@@ -39,7 +39,16 @@ jobs:
           printf 'storeFile=sakeena-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
       - run: flutter pub get
       - name: Build signed release APK (ARM 32+64)
-        run: flutter build apk --release --target-platform android-arm,android-arm64
+        env:
+          # Maven Central rate-limits shared runner IPs with HTTP 429; retry inside Gradle and around the build.
+          GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000"
+        run: |
+          for attempt in 1 2 3; do
+            echo "attempt $attempt"
+            if flutter build apk --release --target-platform android-arm,android-arm64; then exit 0; fi
+            sleep 45
+          done
+          echo "::error::release build failed after 3 attempts"; exit 1
       - name: Verify the signing certificate
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
