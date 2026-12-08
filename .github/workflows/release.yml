@@ -66,4 +66,5 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "sakeena-$VER.apk"
           gh release create "v$VER" "sakeena-$VER.apk" --repo "$GITHUB_REPOSITORY" \
             --title "Sakeena $VER" \
-            --notes "Signed release APK, ARM 32-bit and 64-bit. Free, no ads, no data collection."
+            --notes "Signed release APK, ARM 32-bit and 64-bit. Free, no ads, no data collection." \
+          || gh release upload "v$VER" "sakeena-$VER.apk" --repo "$GITHUB_REPOSITORY" --clobber
