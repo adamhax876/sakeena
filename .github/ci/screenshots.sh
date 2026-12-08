@@ -16,13 +16,14 @@ adb shell settings put global window_animation_scale 0 || true
 adb shell settings put global transition_animation_scale 0 || true
 adb shell settings put global animator_duration_scale 0 || true
 
-# The stock AVD boots at 320x640; make it a normal phone screen first.
-adb shell wm size 1080x1920
-adb shell wm density 420
-sleep 3
+# The emulator profile sets the screen; read it, and fall back to 1080x1920.
 SIZE=$(adb shell wm size | tr -d '\r' | awk -F': ' '{print $2}')
-W=${SIZE%x*}; H=${SIZE#*x}
+W=$(echo "$SIZE" | cut -dx -f1); H=$(echo "$SIZE" | cut -dx -f2)
+case "$W" in ''|*[!0-9]*) W=1080;; esac
+case "$H" in ''|*[!0-9]*) H=1920;; esac
 echo "screen ${W}x${H}"
+# Give the emulator a real place to compute prayer times from (Cairo).
+adb emu geo fix 31.2357 30.0444 || true
 shot() { adb exec-out screencap -p > "shots/$1.png"; echo "captured $1"; }
 
 # Tap the middle of the element whose text or content description matches $1.
