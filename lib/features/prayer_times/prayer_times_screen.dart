@@ -161,7 +161,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             }
 
             return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 6),
               child: _PrayerTimeRow(
                 prayerName: prayerName,
                 prayerTime: prayer['time'] as DateTime?,
@@ -255,7 +255,7 @@ class _PrayerTimeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: isNext ? color : Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(16),
@@ -275,7 +275,7 @@ class _PrayerTimeRow extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: isNext ? Colors.white.withOpacity(0.2) : color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
@@ -283,7 +283,7 @@ class _PrayerTimeRow extends StatelessWidget {
             child: Icon(
               icon,
               color: isNext ? Colors.white : color,
-              size: 28,
+              size: 24,
             ),
           ),
           const SizedBox(width: 16),
