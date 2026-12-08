@@ -5,9 +5,12 @@
 // Run locally:  flutter test integration_test/sakeena_device_test.dart -d <device>
 // In Test Lab:  built into app-debug-androidTest.apk, see .github/workflows/build.yml
 
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:sakeena/core/services/adhan_alarm_service.dart';
 
 import 'package:sakeena/core/constants/app_constants.dart';
 import 'package:sakeena/core/services/hijri_service.dart';
@@ -189,5 +192,33 @@ void main() {
       await prefs.setString(AppConstants.keyCalculationMethod, 'egyptian');
       await PrayerTimeService.instance.reloadSettings();
     });
+  });
+
+  group('adhan', () {
+    testWidgets('the app test-adhan trigger fires and posts the adhan notification',
+        (tester) async {
+      // The app's own test trigger: schedules its adhan alarm one minute out.
+      final probe = FlutterLocalNotificationsPlugin();
+      await probe.initialize(const InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+
+      await AdhanAlarmService.instance.scheduleTestAlarm();
+
+      // The alarm callback posts notification id 500. Wait for it rather than
+      // trusting that scheduling alone means it fires.
+      final deadline = DateTime.now().add(const Duration(minutes: 3));
+      var active = <ActiveNotification>[];
+      while (DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(seconds: 5));
+        active = await probe.getActiveNotifications() ?? <ActiveNotification>[];
+        if (active.any((n) => n.id == 500)) break;
+      }
+      final fired = active.any((n) => n.id == 500);
+      expect(fired, isTrue,
+          reason: 'the adhan notification (id 500) never appeared within three '
+              'minutes of the app test-adhan trigger; active notifications: '
+              '${active.map((n) => '${n.id}:${n.title}').join(' | ')}');
+      await probe.cancel(500);
+    }, timeout: const Timeout(Duration(minutes: 5)));
   });
 }
