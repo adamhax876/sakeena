@@ -58,7 +58,8 @@ jobs:
           cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk out/sakeena-test-arm64.apk
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk out/sakeena-test-arm32.apk
           cp build/app/outputs/flutter-apk/app-x86_64-debug.apk out/sakeena-test-x86_64.apk
-          gh release create "test-build-${{ github.run_number }}" out/sakeena-test-arm64.apk out/sakeena-test-arm32.apk out/sakeena-test-x86_64.apk \
+          cp android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk out/sakeena-test-androidtest.apk
+          gh release create "test-build-${{ github.run_number }}" out/sakeena-test-arm64.apk out/sakeena-test-arm32.apk out/sakeena-test-x86_64.apk out/sakeena-test-androidtest.apk \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
             --title "Sakeena TEST build ${{ github.run_number }}" \
             --notes-file .github/ci/release-notes.md
