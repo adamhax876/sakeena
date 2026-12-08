@@ -23,10 +23,19 @@ class HijriService {
   bool isRamadanOn(DateTime date) =>
       _simulateRamadan || hijriOn(date).hMonth == AppConstants.ramadanMonth;
 
+  /// Arabic-Indic digits, so dates read like the rest of the Arabic copy.
+  static String arabicDigits(String value) {
+    const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return value.replaceAllMapped(
+        RegExp(r'[0-9]'), (m) => digits[int.parse(m[0]!)]);
+  }
+
   String get hijriDateFormatted {
     final hijri = today;
     final monthName = AppConstants.hijriMonthsAr[hijri.hMonth - 1];
-    return '${hijri.hDay} $monthName ${hijri.hYear}';
+    final day = arabicDigits(hijri.hDay.toString());
+    final year = arabicDigits(hijri.hYear.toString());
+    return '$day $monthName $year';
   }
 
   String get gregorianDateFormatted {
@@ -35,7 +44,9 @@ class HijriService {
       'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
       'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
     ];
-    return '${now.day} ${months[now.month - 1]} ${now.year}';
+    final day = arabicDigits(now.day.toString());
+    final year = arabicDigits(now.year.toString());
+    return '$day ${months[now.month - 1]} $year';
   }
 
   String get dayName {

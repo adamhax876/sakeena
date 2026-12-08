@@ -70,7 +70,22 @@ done
 for i in 1 2 3 4; do
   x=$(( W * (2*i-1) / 8 ))
   adb shell input tap $x $(( H - 70 ))
-  sleep 3
+  case $i in
+    2)
+      # Tasbih: the dhikr chips scroll horizontally; drag them back to the start
+      # so the row is not captured mid-scroll.
+      sleep 3
+      adb shell input swipe $(( W / 5 )) $(( H / 6 )) $(( W - 60 )) $(( H / 6 )) 200 || true
+      sleep 2
+      ;;
+    3)
+      # Prayer times: give the times time to arrive before capturing.
+      sleep 10
+      ;;
+    *)
+      sleep 3
+      ;;
+  esac
   shot "1$i-tab-$i"
 done
 adb shell input swipe $(( W / 2 )) $(( H - 400 )) $(( W / 2 )) $(( H / 3 )) 250
