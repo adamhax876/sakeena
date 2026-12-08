@@ -51,11 +51,11 @@ void main() {
       expect(maghrib.isBefore(isha), isTrue, reason: 'maghrib after isha');
 
       // Everything below is asserted in UTC, so the check does not depend on
-      // the phone's own timezone. For Cairo (30.04N, 31.24E) on 15 June 2026
-      // the expected instants are about: fajr 00:10Z, sunrise 02:50Z, dhuhr at
-      // solar noon 09:55Z, sunset 16:00Z, isha 17:30Z. The tolerances allow for
-      // calculation-method differences but are far tighter than the hours a
-      // wrong longitude or a missed timezone conversion adds.
+      // the phone's own timezone. For Cairo (30.04N, 31.24E) on 15 June 2026 an
+      // independent solar calculation gives solar noon 09:55Z, sunrise 02:53Z,
+      // sunset 16:57Z, fajr at 19.5 degrees 01:07Z and isha at 17.5 degrees
+      // 18:30Z. Tolerances cover calculation-method differences; they are far
+      // tighter than the hours a wrong longitude or a wrong timezone adds.
       void expectUtc(String what, DateTime actual, DateTime low, DateTime high) {
         final u = actual.toUtc();
         expect(u.isAfter(low) && u.isBefore(high), isTrue,
@@ -63,16 +63,16 @@ void main() {
                 'expected between $low and $high UTC');
       }
 
-      expectUtc('fajr', fajr, DateTime.utc(2026, 6, 14, 23, 20),
-          DateTime.utc(2026, 6, 15, 1, 0));
-      expectUtc('sunrise', sunrise, DateTime.utc(2026, 6, 15, 2, 20),
-          DateTime.utc(2026, 6, 15, 3, 20));
+      expectUtc('fajr', fajr, DateTime.utc(2026, 6, 15, 0, 45),
+          DateTime.utc(2026, 6, 15, 1, 30));
+      expectUtc('sunrise', sunrise, DateTime.utc(2026, 6, 15, 2, 30),
+          DateTime.utc(2026, 6, 15, 3, 15));
       expectUtc('dhuhr', dhuhr, DateTime.utc(2026, 6, 15, 9, 35),
           DateTime.utc(2026, 6, 15, 10, 15));
-      expectUtc('maghrib', maghrib, DateTime.utc(2026, 6, 15, 15, 30),
-          DateTime.utc(2026, 6, 15, 16, 30));
-      expectUtc('isha', isha, DateTime.utc(2026, 6, 15, 17, 0),
-          DateTime.utc(2026, 6, 15, 18, 10));
+      expectUtc('maghrib', maghrib, DateTime.utc(2026, 6, 15, 16, 35),
+          DateTime.utc(2026, 6, 15, 17, 20));
+      expectUtc('isha', isha, DateTime.utc(2026, 6, 15, 18, 5),
+          DateTime.utc(2026, 6, 15, 18, 55));
     });
 
     testWidgets('times move the right way with the season', (tester) async {
