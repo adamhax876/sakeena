@@ -115,9 +115,9 @@ void main() {
       final minus = HijriService.instance.hijriOn(date);
       HijriService.adjustDays = 0;
 
-      final baseDays = DateTime(base.year, base.month, base.day);
-      final plusDays = DateTime(plus.year, plus.month, plus.day);
-      final minusDays = DateTime(minus.year, minus.month, minus.day);
+      final baseDays = DateTime(base.hYear, base.hMonth, base.hDay);
+      final plusDays = DateTime(plus.hYear, plus.hMonth, plus.hDay);
+      final minusDays = DateTime(minus.hYear, minus.hMonth, minus.hDay);
 
       expect(plusDays.difference(baseDays).inDays, 1,
           reason: '+1 gave $plusDays instead of one day after $baseDays');
