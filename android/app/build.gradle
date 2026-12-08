@@ -35,7 +35,10 @@ android {
     // Split APK by ABI to reduce size
     splits {
         abi {
-            enable true
+            // Only split when the Flutter CLI asks for it (flutter build apk
+            // --split-per-abi). A plain debug build, such as the one behind
+            // flutter test, must produce a single APK the tool can find.
+            enable project.hasProperty('split-per-abi') || project.hasProperty('splitPerAbi')
             reset()
             include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
             universalApk false
