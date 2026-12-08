@@ -54,6 +54,13 @@ PY
   return 0
 }
 
+# The emulator boots on UTC, which would print Cairo prayer times two hours
+# off. Put it on Cairo time before the app reads the clock.
+adb root >/dev/null 2>&1 || true
+adb shell setprop persist.sys.timezone Africa/Cairo || true
+adb shell service call alarm 3 s16 Africa/Cairo >/dev/null 2>&1 || true
+adb shell settings put global auto_time_zone 0 || true
+
 adb shell am start -n $PKG/.MainActivity
 sleep 15
 shot 00-launch
@@ -79,8 +86,12 @@ for i in 1 2 3 4; do
       sleep 2
       ;;
     3)
-      # Prayer times: give the times time to arrive before capturing.
-      sleep 10
+      # Prayer times: the first render may be the fallback city while a fix is
+      # still coming. Send a Cairo fix and tap the location card to retry, then
+      # let the times settle before capturing.
+      adb emu geo fix 31.2357 30.0444 || true
+      adb shell input tap $(( W / 2 )) $(( H * 16 / 100 ))
+      sleep 14
       ;;
     *)
       sleep 3
