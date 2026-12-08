@@ -36,6 +36,24 @@ class NativeAudioService {
     }
   }
   
+  /// Play the Pre-Maghrib Quran recitation through the native player.
+  Future<void> playPreMaghribQuran() async {
+    try {
+      await _channel.invokeMethod('playPreMaghribQuran');
+    } catch (e) {
+      debugPrint('NativeAudioService: Error playing pre-Maghrib Quran: $e');
+    }
+  }
+
+  /// Play the iftar cannon through the native player.
+  Future<void> playIftarCannon() async {
+    try {
+      await _channel.invokeMethod('playIftarCannon');
+    } catch (e) {
+      debugPrint('NativeAudioService: Error playing iftar cannon: $e');
+    }
+  }
+
   /// Stop any currently playing audio.
   Future<void> stop() async {
     try {

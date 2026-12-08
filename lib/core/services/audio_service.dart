@@ -1,26 +1,24 @@
-import 'package:audioplayers/audioplayers.dart';
-import 'package:audio_session/audio_session.dart' as audio;
-import 'package:flutter/foundation.dart';
-import '../constants/app_constants.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
+import 'native_audio_service.dart';
+
+/// In-app preview player.
+///
+/// The audio ships once, in `android/app/src/main/res/raw`, and this service
+/// plays it through the same native MediaPlayer the alarm uses, so the preview
+/// you hear in the app is exactly the sound the alarm will play.
 class AudioService {
   static AudioService? _instance;
-  final AudioPlayer _player = AudioPlayer();
   bool _isPlaying = false;
   String? _currentlyPlaying;
-  bool _sessionConfigured = false;
+  Timer? _poll;
 
-  /// True while the in-app player is playing. The app shows a stop button from this.
+  /// True while audio is playing. The app shows a stop button from this.
   final ValueNotifier<bool> playing = ValueNotifier<bool>(false);
 
-  AudioService._() {
-    // Configure audio player for background playback and focus retention
-    _player.setReleaseMode(ReleaseMode.stop);
-    _player.setPlayerMode(PlayerMode.mediaPlayer);
-    _player.onPlayerStateChanged.listen((state) {
-      playing.value = state == PlayerState.playing;
-    });
-  }
+  AudioService._();
 
   static AudioService get instance {
     _instance ??= AudioService._();
@@ -30,159 +28,81 @@ class AudioService {
   bool get isPlaying => _isPlaying;
   String? get currentlyPlaying => _currentlyPlaying;
 
-  /// Configure audio session for uninterrupted playback
-  Future<void> _configureAudioSession() async {
-    if (_sessionConfigured) return;
-    
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(seconds: 1), (_) async {
+      final stillPlaying = await NativeAudioService.instance.isPlaying();
+      if (!stillPlaying) {
+        _poll?.cancel();
+        _poll = null;
+        _isPlaying = false;
+        _currentlyPlaying = null;
+        playing.value = false;
+      }
+    });
+  }
+
+  Future<void> _play(String label, Future<void> Function() start) async {
     try {
-      final session = await audio.AudioSession.instance;
-      await session.configure(audio.AudioSessionConfiguration(
-        avAudioSessionCategory: audio.AVAudioSessionCategory.playback,
-        avAudioSessionCategoryOptions: audio.AVAudioSessionCategoryOptions.duckOthers,
-        avAudioSessionMode: audio.AVAudioSessionMode.defaultMode,
-        avAudioSessionRouteSharingPolicy: audio.AVAudioSessionRouteSharingPolicy.defaultPolicy,
-        avAudioSessionSetActiveOptions: audio.AVAudioSessionSetActiveOptions.none,
-        androidAudioAttributes: const audio.AndroidAudioAttributes(
-          contentType: audio.AndroidAudioContentType.music,
-          flags: audio.AndroidAudioFlags.none,
-          usage: audio.AndroidAudioUsage.media,
-        ),
-        androidAudioFocusGainType: audio.AndroidAudioFocusGainType.gainTransientMayDuck,
-        androidWillPauseWhenDucked: false,
-      ));
-      
-      // Request audio focus
-      await session.setActive(true);
-      _sessionConfigured = true;
-      debugPrint('AudioService: Audio session configured for uninterrupted playback');
+      await stop();
+      await start();
+      _isPlaying = true;
+      _currentlyPlaying = label;
+      playing.value = true;
+      _startPolling();
     } catch (e) {
-      debugPrint('AudioService: Error configuring audio session: $e');
+      debugPrint('AudioService: error playing $label: $e');
     }
   }
 
-  /// Android raw-resource URI. The audio ships once, in res/raw, and both the
-  /// in-app player and the native alarm service read the same bytes.
-  AudioSource _rawSource(String resourceName) => AudioSource.uri(
-        Uri.parse('android.resource://com.sakeena.sakeena/raw/$resourceName'),
+  Future<void> playAdhan(String muezzinId) => _play(
+        'adhan_$muezzinId',
+        () => NativeAudioService.instance.playAdhan(muezzinId),
       );
 
-  Future<void> playAdhan(String muezzinId) async {
-    try {
-      await stop();
-      await _configureAudioSession();
-      // Set volume to maximum
-      await _player.setVolume(1.0);
-      final resource = '${muezzinId}_adhan';
-      debugPrint('Playing adhan from raw resource: $resource');
-      await _player.play(_rawSource(resource));
-      _isPlaying = true;
-      _currentlyPlaying = 'adhan_$muezzinId';
-      
-      _player.onPlayerComplete.listen((_) {
-        _isPlaying = false;
-        _currentlyPlaying = null;
-      });
-    } catch (e) {
-      debugPrint('Error playing adhan: $e');
-    }
-  }
+  Future<void> playRefaatAdhan() => _play(
+        'refaat_adhan',
+        () => NativeAudioService.instance.playAdhan('refaat'),
+      );
 
-  Future<void> playRefaatAdhan() async {
-    try {
-      await stop();
-      await _configureAudioSession();
-      await _player.setVolume(1.0);
-      debugPrint('Playing Refaat adhan from raw resource');
-      await _player.play(_rawSource('refaat_adhan'));
-      _isPlaying = true;
-      _currentlyPlaying = 'refaat_adhan';
-      
-      _player.onPlayerComplete.listen((_) {
-        _isPlaying = false;
-        _currentlyPlaying = null;
-      });
-    } catch (e) {
-      debugPrint('Error playing Refaat adhan: $e');
-    }
-  }
+  Future<void> playMorningBroadcast() => _play(
+        'morning_broadcast',
+        () => NativeAudioService.instance.playMorningBroadcast(),
+      );
 
-  Future<void> playMorningBroadcast() async {
-    try {
-      await stop();
-      await _configureAudioSession();
-      await _player.setVolume(1.0);
-      debugPrint('Playing morning broadcast from raw resource');
-      await _player.play(_rawSource('morning_broadcast'));
-      _isPlaying = true;
-      _currentlyPlaying = 'morning_broadcast';
-      
-      _player.onPlayerComplete.listen((_) {
-        _isPlaying = false;
-        _currentlyPlaying = null;
-      });
-    } catch (e) {
-      debugPrint('Error playing morning broadcast: $e');
-    }
-  }
+  Future<void> playPreMaghribQuran() => _play(
+        'pre_maghrib_quran',
+        () => NativeAudioService.instance.playPreMaghribQuran(),
+      );
 
-  Future<void> playPreMaghribQuran() async {
-    try {
-      await stop();
-      await _configureAudioSession();
-      debugPrint('Playing pre-Maghrib Quran from raw resource');
-      await _player.play(_rawSource('pre_maghrib_quran'));
-      _isPlaying = true;
-      _currentlyPlaying = 'pre_maghrib_quran';
-      
-      _player.onPlayerComplete.listen((_) {
-        _isPlaying = false;
-        _currentlyPlaying = null;
-      });
-    } catch (e) {
-      debugPrint('Error playing pre-Maghrib Quran: $e');
-    }
-  }
-
-  Future<void> playIftarCannon() async {
-    try {
-      await stop();
-      await _configureAudioSession();
-      debugPrint('Playing iftar cannon from raw resource');
-      await _player.play(_rawSource('iftar_cannon'));
-      _isPlaying = true;
-      _currentlyPlaying = 'iftar_cannon';
-      
-      _player.onPlayerComplete.listen((_) {
-        _isPlaying = false;
-        _currentlyPlaying = null;
-      });
-    } catch (e) {
-      debugPrint('Error playing iftar cannon: $e');
-    }
-  }
+  Future<void> playIftarCannon() => _play(
+        'iftar_cannon',
+        () => NativeAudioService.instance.playIftarCannon(),
+      );
 
   Future<void> stop() async {
+    _poll?.cancel();
+    _poll = null;
     playing.value = false;
-    await _player.stop();
     _isPlaying = false;
     _currentlyPlaying = null;
+    await NativeAudioService.instance.stop();
   }
 
-  Future<void> pause() async {
-    await _player.pause();
-    _isPlaying = false;
-  }
+  /// The native player has no pause; stopping is what the UI offers.
+  Future<void> pause() => stop();
 
   Future<void> resume() async {
-    await _player.resume();
-    _isPlaying = true;
+    debugPrint('AudioService: resume is not supported by the native player');
   }
 
   Future<void> setVolume(double volume) async {
-    await _player.setVolume(volume.clamp(0.0, 1.0));
+    debugPrint('AudioService: setVolume is not supported by the native player');
   }
 
   void dispose() {
-    _player.dispose();
+    _poll?.cancel();
+    _poll = null;
+    playing.dispose();
   }
 }
