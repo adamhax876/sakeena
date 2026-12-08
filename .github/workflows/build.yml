@@ -37,6 +37,14 @@ jobs:
         continue-on-error: true
       - name: Build debug APK
         run: flutter build apk --debug --split-per-abi
+      - name: Build the on-device instrumentation test APK
+        run: |
+          cd android
+          ./gradlew app:assembleDebugAndroidTest -Ptarget=$(pwd)/../integration_test/sakeena_device_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakeena-androidtest-apk
+          path: android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
       - uses: actions/upload-artifact@v4
         with:
           name: sakeena-debug-apk
