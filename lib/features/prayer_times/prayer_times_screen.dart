@@ -141,7 +141,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             ).animate().fadeIn().shimmer(),
           ],
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
           // Prayer Times List
           ...prayerList.asMap().entries.map((entry) {
@@ -161,7 +161,7 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             }
 
             return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 10),
               child: _PrayerTimeRow(
                 prayerName: prayerName,
                 prayerTime: prayer['time'] as DateTime?,
@@ -255,7 +255,7 @@ class _PrayerTimeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isNext ? color : Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(16),
