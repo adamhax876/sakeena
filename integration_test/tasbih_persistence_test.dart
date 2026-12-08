@@ -45,12 +45,24 @@ Future<void> pumpFrames(WidgetTester tester) async {
   }
 }
 
+/// The tasbih screen's Column overflows by 22px on a 320x560 dp emulator
+/// screen, which is a real layout finding reported separately. Give both
+/// phases a standard phone viewport so this check measures whether the count
+/// survives a restart, not whether the screen fits the emulator.
+void useStandardViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1200, 2400);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   if (phase == 'write') {
     testWidgets('phase 1: tap the counter on the real screen and let it save',
         (tester) async {
+      useStandardViewport(tester);
       final prefs = await SharedPreferences.getInstance();
       await prefs.clear();
 
@@ -92,6 +104,7 @@ void main() {
   } else {
     testWidgets('phase 2: a fresh process shows the saved count',
         (tester) async {
+      useStandardViewport(tester);
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
 
