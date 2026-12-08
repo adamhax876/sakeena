@@ -124,7 +124,7 @@ jobs:
             adb shell pm grant com.sakeena.sakeena android.permission.ACCESS_FINE_LOCATION || true
             adb shell pm grant com.sakeena.sakeena android.permission.POST_NOTIFICATIONS || true
             adb shell settings put global window_animation_scale 0 || true
-            adb logcat -c
+            adb logcat -c || true
             adb shell monkey -p com.sakeena.sakeena -c android.intent.category.LAUNCHER 1
             sleep 25
             echo "--- process ---"
