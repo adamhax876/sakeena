@@ -5,8 +5,6 @@
 // Run locally:  flutter test integration_test/sakeena_device_test.dart -d <device>
 // In Test Lab:  built into app-debug-androidTest.apk, see .github/workflows/build.yml
 
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,22 +50,29 @@ void main() {
       expect(asr.isBefore(maghrib), isTrue, reason: 'asr after maghrib');
       expect(maghrib.isBefore(isha), isTrue, reason: 'maghrib after isha');
 
-      // Plausible for Cairo in mid June (no timezone assumption beyond local).
-      double hours(DateTime t) => t.hour + t.minute / 60.0;
-      expect(hours(fajr), inInclusiveRange(2.5, 4.5), reason: 'fajr $fajr');
-      expect(hours(maghrib), inInclusiveRange(17.5, 20.5), reason: 'maghrib $maghrib');
-      expect(hours(isha), inInclusiveRange(19.0, 22.0), reason: 'isha $isha');
+      // Everything below is asserted in UTC, so the check does not depend on
+      // the phone's own timezone. For Cairo (30.04N, 31.24E) on 15 June 2026
+      // the expected instants are about: fajr 00:10Z, sunrise 02:50Z, dhuhr at
+      // solar noon 09:55Z, sunset 16:00Z, isha 17:30Z. The tolerances allow for
+      // calculation-method differences but are far tighter than the hours a
+      // wrong longitude or a missed timezone conversion adds.
+      void expectUtc(String what, DateTime actual, DateTime low, DateTime high) {
+        final u = actual.toUtc();
+        expect(u.isAfter(low) && u.isBefore(high), isTrue,
+            reason: '$what is $u UTC (device offset ${actual.timeZoneOffset}), '
+                'expected between $low and $high UTC');
+      }
 
-      // Dhuhr must sit at local solar noon. Solar noon in clock time is
-      // 12:00 + (tzOffsetHours*15 - longitude)/15, plus a small equation of
-      // time term (|EoT| < 16 min in June). Anything that ignores longitude
-      // or the device timezone moves dhuhr by far more than this tolerance.
-      final offsetHours =
-          dhuhr.timeZoneOffset.inMinutes / 60.0;
-      final solarNoon = 12.0 + (offsetHours * 15.0 - cairoLng) / 15.0;
-      expect((hours(dhuhr) - solarNoon).abs(), lessThan(0.35),
-          reason: 'dhuhr $dhuhr is not at solar noon $solarNoon '
-              '(tz offset ${dhuhr.timeZoneOffset})');
+      expectUtc('fajr', fajr, DateTime.utc(2026, 6, 14, 23, 20),
+          DateTime.utc(2026, 6, 15, 1, 0));
+      expectUtc('sunrise', sunrise, DateTime.utc(2026, 6, 15, 2, 20),
+          DateTime.utc(2026, 6, 15, 3, 20));
+      expectUtc('dhuhr', dhuhr, DateTime.utc(2026, 6, 15, 9, 35),
+          DateTime.utc(2026, 6, 15, 10, 15));
+      expectUtc('maghrib', maghrib, DateTime.utc(2026, 6, 15, 15, 30),
+          DateTime.utc(2026, 6, 15, 16, 30));
+      expectUtc('isha', isha, DateTime.utc(2026, 6, 15, 17, 0),
+          DateTime.utc(2026, 6, 15, 18, 10));
     });
 
     testWidgets('times move the right way with the season', (tester) async {
@@ -77,11 +82,15 @@ void main() {
       final december =
           PrayerTimeService.instance.timesFor(DateTime(2026, 12, 15))!;
 
-      // Cairo: June fajr is earlier and maghrib later than December.
-      expect(june.fajr.isBefore(december.fajr), isTrue,
-          reason: 'June fajr ${june.fajr} should be before December ${december.fajr}');
-      expect(june.maghrib.isAfter(december.maghrib), isTrue,
-          reason: 'June maghrib ${june.maghrib} should be after December ${december.maghrib}');
+      // Compare the time of day in UTC. The two dates are months apart, so
+      // isBefore/isAfter on the whole DateTime would compare months, not hours.
+      int minuteOfDay(DateTime t) => t.toUtc().hour * 60 + t.toUtc().minute;
+      expect(minuteOfDay(june.fajr) < minuteOfDay(december.fajr), isTrue,
+          reason: 'June fajr ${june.fajr.toUtc()} should be earlier in the day '
+              'than December ${december.fajr.toUtc()}');
+      expect(minuteOfDay(june.maghrib) > minuteOfDay(december.maghrib), isTrue,
+          reason: 'June maghrib ${june.maghrib.toUtc()} should be later in the day '
+              'than December ${december.maghrib.toUtc()}');
     });
 
     testWidgets('a different city gives different times', (tester) async {
