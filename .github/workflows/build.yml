@@ -136,7 +136,6 @@ jobs:
             if adb logcat -d | grep -qiE "FATAL EXCEPTION.*com.sakeena|Process: com.sakeena.sakeena.*has died"; then echo "FAIL crash on API ${{ matrix.api }}"; exit 1; else echo "PASS no crash on API ${{ matrix.api }}"; fi
 
   integration:
-    needs: build
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -175,8 +174,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            set -o pipefail
-            flutter test integration_test/sakeena_device_test.dart -d emulator-5554 --reporter expanded 2>&1 | tee integration-api-${{ matrix.api }}.log
+            flutter test integration_test/sakeena_device_test.dart -d emulator-5554 --reporter expanded > integration-api-${{ matrix.api }}.log 2>&1
+            status=$?
+            cat integration-api-${{ matrix.api }}.log
+            exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
