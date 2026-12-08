@@ -149,8 +149,16 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
           ),
         ],
       ),
-      body: Center(
-        child: Column(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // Scrolls when the content is taller than the screen (small
+          // phones) and centres it when there is room, so the screen
+          // never overflows a short screen.
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             // Dhikr Selector
@@ -327,8 +335,12 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
                 ),
               ],
             ).animate().fadeIn(delay: 400.ms),
-          ],
-        ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
