@@ -59,6 +59,29 @@ void useStandardViewport(WidgetTester tester) {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  // Layout guard: the tasbih screen must fit a small phone without a
+  // RenderFlex overflow. It used to overflow by 22px at 320x560 dp, which is
+  // a real defect on small screens, not a test artefact.
+  testWidgets('the tasbih screen fits a 320x560 dp screen without overflowing',
+      (tester) async {
+    tester.view.physicalSize = const Size(640, 1120);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: TasbeehScreen()));
+    await pumpFrames(tester);
+
+    final overflow = tester.takeException();
+    expect(overflow, isNull,
+        reason: 'the tasbih screen overflowed a 320x560 dp screen: $overflow');
+    expect(
+        find.byWidgetPredicate(
+            (w) => w is Text && RegExp(r'^\d+$').hasMatch(w.data ?? '')),
+        findsOneWidget,
+        reason: 'the counter is not on screen at 320x560 dp');
+  });
+
   if (phase == 'write') {
     testWidgets('phase 1: tap the counter on the real screen and let it save',
         (tester) async {
