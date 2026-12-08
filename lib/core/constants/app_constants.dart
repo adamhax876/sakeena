@@ -116,4 +116,10 @@ class AppConstants {
   static const String keyCountryName = 'country_name';
   static const String keyCalculationMethod = 'calculation_method';
   static const String keySelectedTheme = 'selected_theme';
+
+  // Fallback location used when no device fix arrives (Cairo), so the prayer
+  // times screen always has times to show instead of an endless spinner.
+  static const double fallbackLatitude = 30.0444;
+  static const double fallbackLongitude = 31.2357;
+  static const String fallbackCityName = 'القاهرة';
 }

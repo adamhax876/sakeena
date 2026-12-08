@@ -26,9 +26,18 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
   }
 
   Future<void> _initializePrayerTimes() async {
-    // Ensure prayer times are loaded
-    if (PrayerTimeService.instance.prayerTimes == null) {
-      await PrayerTimeService.instance.initialize();
+    final service = PrayerTimeService.instance;
+    try {
+      if (service.prayerTimes == null) {
+        // initialize() bounds its own location wait; this outer timeout is the
+        // second belt: the screen must never sit on a spinner.
+        await service.initialize().timeout(const Duration(seconds: 15));
+      }
+    } catch (_) {
+      // No fix, no exception that matters: fall through to the fallback city.
+    }
+    if (service.prayerTimes == null) {
+      service.applyFallbackCity();
     }
     if (mounted) {
       setState(() {
@@ -104,12 +113,17 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
             child: ListTile(
               leading: const Icon(Icons.location_on),
               title: Text(prayerService.locationName),
-              subtitle: const Text('اضغط لتحديث الموقع'),
+              subtitle: Text(
+                prayerService.isUsingFallbackCity
+                    ? 'لم نتمكن من تحديد موقعك، نعرض مواقيت ${AppConstants.fallbackCityName}. اضغط لإعادة المحاولة'
+                    : 'اضغط لتحديث الموقع',
+              ),
               trailing: const Icon(Icons.refresh),
               onTap: () async {
-                setState(() => _isLoading = true);
+                // Bounded inside the service, and the list stays on screen:
+                // refreshing never replaces the times with a spinner.
                 await prayerService.updateLocation();
-                setState(() => _isLoading = false);
+                if (mounted) setState(() {});
               },
             ),
           ).animate().fadeIn().slideX(),

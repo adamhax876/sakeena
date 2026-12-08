@@ -3,29 +3,64 @@ import 'package:location/location.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_constants.dart';
 
+/// Where a coordinate fix comes from. Injected so the fallback path can be
+/// tested without a device.
+typedef CoordinatesResolver = Future<Coordinates?> Function();
+
 class PrayerTimeService {
+  PrayerTimeService({
+    CoordinatesResolver? locationResolver,
+    this.locationTimeout = const Duration(seconds: 8),
+  }) : _resolveLocation = locationResolver ?? _resolveDeviceLocation;
+
   static PrayerTimeService? _instance;
   PrayerTimes? _prayerTimes;
   Coordinates? _coordinates;
   String? _cityName;
   String? _countryName;
   String _methodKey = 'egyptian';
-  final Location _location = Location();
+  static final Location _location = Location();
+  final CoordinatesResolver _resolveLocation;
 
-  PrayerTimeService._();
+  /// How long we wait for a device fix before falling back to a known city.
+  /// A fix that never arrives used to leave the prayer times screen on a
+  /// spinner forever; the wait is bounded now.
+  final Duration locationTimeout;
+
+  bool _usingFallbackCity = false;
 
   static PrayerTimeService get instance {
-    _instance ??= PrayerTimeService._();
+    _instance ??= PrayerTimeService();
     return _instance!;
   }
+
+  /// True when the times shown come from the built-in fallback city because
+  /// no device fix arrived.
+  bool get isUsingFallbackCity => _usingFallbackCity;
 
   Future<void> initialize() async {
     await _loadSavedLocation();
     if (_coordinates == null) {
-      await updateLocation();
+      final fixed = await _tryLiveLocation();
+      if (!fixed) {
+        applyFallbackCity();
+      }
     } else {
       _calculatePrayerTimes();
     }
+  }
+
+  /// Last resort so the screen always has times to show. Kept in memory only:
+  /// it does not overwrite a real saved location.
+  void applyFallbackCity() {
+    _coordinates = Coordinates(
+      AppConstants.fallbackLatitude,
+      AppConstants.fallbackLongitude,
+    );
+    _cityName = AppConstants.fallbackCityName;
+    _countryName = '';
+    _usingFallbackCity = true;
+    _calculatePrayerTimes();
   }
 
   Future<void> _loadSavedLocation() async {
@@ -55,45 +90,61 @@ class PrayerTimeService {
     }
   }
 
-  Future<bool> updateLocation() async {
+  /// One bounded attempt at a device fix. Never hangs, never throws.
+  Future<bool> _tryLiveLocation() async {
     try {
-      // Check if location service is enabled
-      bool serviceEnabled = await _location.serviceEnabled();
-      if (!serviceEnabled) {
-        serviceEnabled = await _location.requestService();
-        if (!serviceEnabled) {
-          return false;
-        }
-      }
-
-      // Check permission
-      PermissionStatus permission = await _location.hasPermission();
-      if (permission == PermissionStatus.denied) {
-        permission = await _location.requestPermission();
-        if (permission != PermissionStatus.granted) {
-          return false;
-        }
-      }
-
-      // Get current location
-      final locationData = await _location.getLocation();
-
-      if (locationData.latitude == null || locationData.longitude == null) {
+      final fix = await _resolveLocation().timeout(locationTimeout);
+      if (fix == null) {
         return false;
       }
-
-      _coordinates = Coordinates(locationData.latitude!, locationData.longitude!);
-      
-      // Set a default city name (geocoding removed for simplicity)
+      _coordinates = fix;
+      // Geocoding removed for simplicity; the card says the fix is current.
       _cityName = 'موقعك الحالي';
       _countryName = '';
-
+      _usingFallbackCity = false;
       await _saveLocation();
       _calculatePrayerTimes();
       return true;
     } catch (e) {
       return false;
     }
+  }
+
+  static Future<Coordinates?> _resolveDeviceLocation() async {
+    bool serviceEnabled = await _location.serviceEnabled();
+    if (!serviceEnabled) {
+      serviceEnabled = await _location.requestService();
+      if (!serviceEnabled) {
+        return null;
+      }
+    }
+
+    PermissionStatus permission = await _location.hasPermission();
+    if (permission == PermissionStatus.denied) {
+      permission = await _location.requestPermission();
+      if (permission != PermissionStatus.granted) {
+        return null;
+      }
+    }
+
+    final locationData = await _location.getLocation();
+    if (locationData.latitude == null || locationData.longitude == null) {
+      return null;
+    }
+    return Coordinates(locationData.latitude!, locationData.longitude!);
+  }
+
+  /// Asks the device for a fresh fix. When none arrives the existing times are
+  /// kept, and the fallback city is applied if there was nothing to keep.
+  Future<bool> updateLocation() async {
+    final fixed = await _tryLiveLocation();
+    if (fixed) {
+      return true;
+    }
+    if (_coordinates == null) {
+      applyFallbackCity();
+    }
+    return false;
   }
 
   void _calculatePrayerTimes() {
