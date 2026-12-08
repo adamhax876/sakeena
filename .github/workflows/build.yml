@@ -174,10 +174,10 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            flutter test integration_test/sakeena_device_test.dart -d emulator-5554 --reporter expanded > integration-api-${{ matrix.api }}.log 2>&1
-            status=$?
+            flutter test integration_test/sakeena_device_test.dart -d emulator-5554 --reporter expanded > integration-api-${{ matrix.api }}.log 2>&1 || status=$?
+            echo "----- test log (API ${{ matrix.api }}) -----"
             cat integration-api-${{ matrix.api }}.log
-            exit $status
+            exit ${status:-0}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
