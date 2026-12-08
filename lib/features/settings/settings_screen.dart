@@ -11,6 +11,7 @@ import '../../core/services/native_audio_service.dart';
 import '../../core/services/native_adhan_scheduler.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/services/prayer_time_service.dart';
+import '../about/about_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -572,6 +573,16 @@ class _AboutSection extends StatelessWidget {
             leading: const Icon(Icons.mosque),
             title: const Text(AppConstants.appName),
             subtitle: Text('الإصدار ${AppConstants.appVersion}'),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('عن التطبيق والحقوق'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AboutScreen()),
+            ),
           ),
           const Divider(height: 1),
           ListTile(

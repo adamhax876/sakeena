@@ -60,18 +60,21 @@ class AudioService {
     }
   }
 
+  /// Android raw-resource URI. The audio ships once, in res/raw, and both the
+  /// in-app player and the native alarm service read the same bytes.
+  AudioSource _rawSource(String resourceName) => AudioSource.uri(
+        Uri.parse('android.resource://com.sakeena.sakeena/raw/$resourceName'),
+      );
+
   Future<void> playAdhan(String muezzinId) async {
     try {
       await stop();
       await _configureAudioSession();
       // Set volume to maximum
       await _player.setVolume(1.0);
-      // Path relative to assets folder for AssetSource
-      // nasser uses mp3, others use m4a
-      final extension = const {'nasser', 'sabah', 'aaqib'}.contains(muezzinId) ? 'mp3' : 'm4a';
-      final path = 'audio/muezzins/${muezzinId}_adhan.$extension';
-      debugPrint('Playing adhan from path: $path');
-      await _player.play(AssetSource(path));
+      final resource = '${muezzinId}_adhan';
+      debugPrint('Playing adhan from raw resource: $resource');
+      await _player.play(_rawSource(resource));
       _isPlaying = true;
       _currentlyPlaying = 'adhan_$muezzinId';
       
@@ -89,9 +92,8 @@ class AudioService {
       await stop();
       await _configureAudioSession();
       await _player.setVolume(1.0);
-      final path = 'audio/refaat/${AppConstants.refaatAdhanFile}';
-      debugPrint('Playing Refaat adhan from path: $path');
-      await _player.play(AssetSource(path));
+      debugPrint('Playing Refaat adhan from raw resource');
+      await _player.play(_rawSource('refaat_adhan'));
       _isPlaying = true;
       _currentlyPlaying = 'refaat_adhan';
       
@@ -109,9 +111,8 @@ class AudioService {
       await stop();
       await _configureAudioSession();
       await _player.setVolume(1.0);
-      final path = 'audio/refaat/${AppConstants.morningBroadcastFile}';
-      debugPrint('Playing morning broadcast from path: $path');
-      await _player.play(AssetSource(path));
+      debugPrint('Playing morning broadcast from raw resource');
+      await _player.play(_rawSource('morning_broadcast'));
       _isPlaying = true;
       _currentlyPlaying = 'morning_broadcast';
       
@@ -128,9 +129,8 @@ class AudioService {
     try {
       await stop();
       await _configureAudioSession();
-      final path = 'audio/refaat/${AppConstants.preMaghribQuranFile}';
-      debugPrint('Playing pre-Maghrib Quran from path: $path');
-      await _player.play(AssetSource(path));
+      debugPrint('Playing pre-Maghrib Quran from raw resource');
+      await _player.play(_rawSource('pre_maghrib_quran'));
       _isPlaying = true;
       _currentlyPlaying = 'pre_maghrib_quran';
       
@@ -147,9 +147,8 @@ class AudioService {
     try {
       await stop();
       await _configureAudioSession();
-      final path = 'audio/refaat/${AppConstants.iftarCannonFile}';
-      debugPrint('Playing iftar cannon from path: $path');
-      await _player.play(AssetSource(path));
+      debugPrint('Playing iftar cannon from raw resource');
+      await _player.play(_rawSource('iftar_cannon'));
       _isPlaying = true;
       _currentlyPlaying = 'iftar_cannon';
       
