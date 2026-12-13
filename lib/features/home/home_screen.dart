@@ -554,6 +554,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildQuickActions(BuildContext context) {
     return Column(
       children: [
+        SizedBox(
+          width: double.infinity,
+          child: _QuickActionButton(
+            icon: Icons.auto_stories_outlined,
+            label: 'المصحف',
+            onTap: () {
+              Navigator.pushNamed(context, '/quran');
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
