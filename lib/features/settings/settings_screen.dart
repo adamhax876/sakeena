@@ -5,6 +5,7 @@ import '../../core/services/settings_provider.dart';
 import '../../core/services/hijri_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_version.dart';
+import 'alarm_reliability_screen.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import '../../core/services/native_audio_service.dart';
@@ -403,28 +404,9 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showKeepAliveHelp(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('عشان الأذان ميقفلش'),
-        content: const Text(
-          'بعض الموبايلات (ريلمي، أوبو، شاومي، فيفو) بتقفل أي تطبيق لما تسحبه من الشاشة.\n\n'
-          '1. شغّل "التشغيل التلقائي" (Auto-start) لسكينة.\n'
-          '2. من إعدادات البطارية اختار "بدون قيود".\n'
-          '3. افتح الأخيرة (Recents) واضغط مطولاً على سكينة واختار "قفل" (Lock).\n\n'
-          'بعد كده اضغط "جرّب الأذان بعد دقيقة" واتأكد.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
-          ElevatedButton(
-            onPressed: () async {
-              await NativeAudioService.instance.openAutoStartSettings();
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('افتح الإعدادات'),
-          ),
-        ],
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AlarmReliabilityScreen()),
     );
   }
 
