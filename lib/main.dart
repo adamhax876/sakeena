@@ -265,6 +265,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
         }
         
         return MaterialApp(
+          scaffoldMessengerKey: appScaffoldMessengerKey,
           title: 'سكينة',
           debugShowCheckedModeBanner: false,
           theme: settings.currentTheme,
