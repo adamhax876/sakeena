@@ -35,11 +35,21 @@ void main() async {
   final settingsProvider = SettingsProvider();
   await settingsProvider.initialize();
   
-  // Initialize notification service
-  await NotificationService.instance.initialize();
-  
+  // Initialize notification service. A plugin that is missing or refuses on this
+  // platform must not take the whole app down with it: the screens still work and
+  // the user can still read prayer times, so log it and carry on.
+  try {
+    await NotificationService.instance.initialize();
+  } catch (e) {
+    debugPrint('Main: notification service unavailable: $e');
+  }
+
   // Initialize adhan alarm service
-  await AdhanAlarmService.instance.initialize();
+  try {
+    await AdhanAlarmService.instance.initialize();
+  } catch (e) {
+    debugPrint('Main: adhan alarm service unavailable: $e');
+  }
   
   // Check if permissions were granted before
   final prefs = await SharedPreferences.getInstance();
