@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -90,6 +91,18 @@ class MainActivity: FlutterActivity() {
                     val success = scheduleNativeIftarCannonAlarm(timeMillis)
                     result.success(success)
                 }
+                "extractRawAudio" -> {
+                    val name = call.argument<String>("name") ?: ""
+                    try {
+                        result.success(extractRawAudio(name))
+                    } catch (error: Exception) {
+                        result.error("extract_failed", error.message, null)
+                    }
+                }
+                "deleteCachedAudio" -> {
+                    val name = call.argument<String>("name") ?: ""
+                    result.success(deleteCachedAudio(name))
+                }
                 "openAutoStartSettings" -> {
                     result.success(openAutoStartSettings())
                 }
@@ -160,5 +173,35 @@ class MainActivity: FlutterActivity() {
 
     private fun cancelNativeAlarm(alarmId: Int) {
         NativeAlarms.cancel(this, alarmId)
+    }
+
+    private fun extractRawAudio(name: String): String? {
+        val fileName = name.substringAfterLast('/')
+        if (fileName.isEmpty()) return null
+        val resourceId = resources.getIdentifier(fileName.substringBeforeLast('.', fileName), "raw", packageName)
+        if (resourceId == 0) {
+            Log.w(TAG, "no res/raw resource for " + fileName)
+            return null
+        }
+        val directory = File(cacheDir, "audio")
+        if (!directory.exists() && !directory.mkdirs()) return null
+        val target = File(directory, fileName)
+        if (target.exists() && target.length() > 0) return target.absolutePath
+        val temporary = File(directory, fileName + ".part")
+        resources.openRawResource(resourceId).use { input ->
+            temporary.outputStream().use { output -> input.copyTo(output) }
+        }
+        if (target.exists()) target.delete()
+        if (!temporary.renameTo(target)) {
+            temporary.delete()
+            return null
+        }
+        return target.absolutePath
+    }
+
+    /** Removes the cache copy made by extractRawAudio. */
+    private fun deleteCachedAudio(name: String): Boolean {
+        val target = File(File(cacheDir, "audio"), name.substringAfterLast('/'))
+        return !target.exists() || target.delete()
     }
 }
