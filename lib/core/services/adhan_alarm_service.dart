@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'prayer_time_service.dart';
+import 'native_audio_service.dart';
 import '../constants/app_constants.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -280,14 +281,10 @@ class AdhanAlarmService {
     final testTime = DateTime.now().add(const Duration(minutes: 1));
     debugPrint('Scheduling TEST adhan alarm for $testTime');
     
-    await AndroidAlarmManager.oneShotAt(
-      testTime,
-      999,  // Special ID for test alarm
-      adhanAlarmCallback,
-      exact: true,
-      wakeup: true,
-      allowWhileIdle: true,
-    );
+    // Same native path as the real adhan, so the test button exercises exactly
+    // what will play at prayer time.
+    await AndroidAlarmManager.cancel(999);
+    await NativeAudioService.instance.scheduleAdhanAlarm(testTime, 999);
     
     debugPrint('Test alarm scheduled for 1 minute from now');
   }
@@ -308,15 +305,16 @@ class AdhanAlarmService {
         debugPrint('Warning: Exact alarm permission not granted. Alarm may be inexact.');
       }
 
-      await AndroidAlarmManager.oneShotAt(
-        prayerTime,
-        id,
-        adhanAlarmCallback,
-        exact: true,
-        wakeup: true,
-        allowWhileIdle: true,
-        rescheduleOnReboot: true,
-      );
+      // Arm through the native receiver, not the Dart callback: the plugin's
+      // callback needs the Flutter engine to start, and realme UI / MIUI
+      // force-stop the app when it is swiped away, so the engine never starts
+      // and the adhan never plays. The native path is a manifest-declared
+      // BroadcastReceiver, which the OS delivers without the process running.
+      await AndroidAlarmManager.cancel(id);
+      final armed = await NativeAudioService.instance.scheduleAdhanAlarm(prayerTime, id);
+      if (!armed) {
+        debugPrint('Error: native adhan alarm $id for $prayerNameAr was not armed');
+      }
     } catch (e) {
       debugPrint('Error scheduling alarm for $prayerName: $e');
     }
