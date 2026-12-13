@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/services/settings_provider.dart';
 import '../../core/services/hijri_service.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/constants/app_version.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import '../../core/services/native_audio_service.dart';
@@ -567,7 +568,7 @@ class _AboutSection extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.mosque),
             title: const Text(AppConstants.appName),
-            subtitle: Text('الإصدار ${AppConstants.appVersion}'),
+            subtitle: Text('الإصدار $kAppVersion ($kAppBuildNumber)'),
           ),
           const Divider(height: 1),
           ListTile(
