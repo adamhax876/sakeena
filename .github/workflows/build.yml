@@ -121,3 +121,10 @@ jobs:
           name: sakeena-release-apk
           path: build/app/outputs/flutter-apk/*release*.apk
           retention-days: 14
+      - name: Publish the test build as a pre-release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk sakeena-1.0.1-arm64.apk
+          gh release create "sakeena-1.0.1-test" sakeena-1.0.1-arm64.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --title "Sakeena 1.0.1 test build" --notes "Test build for Adam (versionCode 2). Temporary: deleted once he has installed it."
