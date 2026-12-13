@@ -1,6 +1,7 @@
 import 'package:hijri/hijri_calendar.dart';
 import 'package:flutter/foundation.dart';
 import '../constants/app_constants.dart';
+import '../utils/arabic_digits.dart';
 
 class HijriService {
   static HijriService? _instance;
@@ -26,7 +27,7 @@ class HijriService {
   String get hijriDateFormatted {
     final hijri = today;
     final monthName = AppConstants.hijriMonthsAr[hijri.hMonth - 1];
-    return '${hijri.hDay} $monthName ${hijri.hYear}';
+    return arabicDigits('${hijri.hDay} $monthName ${hijri.hYear}');
   }
 
   String get gregorianDateFormatted {
@@ -35,7 +36,7 @@ class HijriService {
       'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
       'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
     ];
-    return '${now.day} ${months[now.month - 1]} ${now.year}';
+    return arabicDigits('${now.day} ${months[now.month - 1]} ${now.year}');
   }
 
   String get dayName {

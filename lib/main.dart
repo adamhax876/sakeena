@@ -8,7 +8,6 @@ import 'core/services/prayer_time_service.dart';
 import 'core/services/hijri_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/adhan_alarm_service.dart';
-import 'core/services/background_notification_service.dart';
 import 'core/services/foreground_notification_service.dart';
 import 'features/home/home_screen.dart';
 import 'features/prayer_times/prayer_times_screen.dart';
@@ -183,11 +182,11 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     await PrayerTimeService.instance.saveNextPrayerInfo();
     
     // Start foreground service for real-time countdown updates (every second)
-    print('Main: Initializing Foreground Service...');
+    debugPrint('Main: Initializing Foreground Service...');
     await ForegroundNotificationService.instance.initialize();
-    print('Main: Starting Foreground Service...');
+    debugPrint('Main: Starting Foreground Service...');
     await ForegroundNotificationService.instance.startService();
-    print('Main: Foreground Service Started.');
+    debugPrint('Main: Foreground Service Started.');
     
     if (mounted) setState(() {});
   }
@@ -276,6 +275,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
             '/azkar_after_prayer': (context) => const AzkarAfterPrayerScreen(),
             '/calendar': (context) => const CalendarScreen(),
             '/quran_khatm': (context) => const QuranKhatmScreen(),
+            '/tasbeeh': (context) => const TasbeehScreen(),
           },
           builder: (context, child) {
             return Directionality(

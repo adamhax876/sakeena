@@ -43,7 +43,6 @@ class _PrayerTimesScreenState extends State<PrayerTimesScreen> {
     final hijriService = HijriService.instance;
     final timeFormat = DateFormat('hh:mm a', 'ar');
     final settings = context.watch<SettingsProvider>();
-    final isRamadan = settings.isRamadanModeActive;
 
     // Build prayer list - add Taraweeh if Ramadan
     final prayerList = [

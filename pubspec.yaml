@@ -66,6 +66,9 @@ dependencies:
 
   hijri: ^3.0.0
 
+  # Date formatting (already pulled in by flutter_localizations)
+  intl: ^0.19.0
+
   # UI
   flutter_svg: ^2.0.9
   google_fonts: ^6.1.0

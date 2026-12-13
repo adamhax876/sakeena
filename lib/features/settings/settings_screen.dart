@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/services/settings_provider.dart';
 import '../../core/services/hijri_service.dart';
-import '../../core/services/audio_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
