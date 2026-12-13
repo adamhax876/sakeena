@@ -2,7 +2,6 @@ class AppConstants {
   // App Info
   static const String appName = 'سكينة';
   static const String appNameEn = 'Sakeena';
-  static const String appVersion = '1.0.0';
   
   // Morning Broadcast Time (Fixed at 7 AM)
   static const int morningBroadcastHour = 7;
