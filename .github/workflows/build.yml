@@ -3,7 +3,15 @@ name: Build and check
 on:
   push:
     branches: ['fix/**']
+  # Publishing is never automatic. A push builds and verifies; replacing the
+  # pre-release asset requires someone to run this workflow by hand with
+  # publish=true, so a push cannot silently swap the file under a tester.
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Replace the test APK on the pre-release'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -128,7 +136,7 @@ jobs:
           path: build/app/outputs/flutter-apk/*release*.apk
           retention-days: 14
       - name: Publish the test build as a pre-release
-        if: github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
