@@ -13,6 +13,7 @@ import 'features/home/home_screen.dart';
 import 'features/prayer_times/prayer_times_screen.dart';
 import 'features/tasbeeh/tasbeeh_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/quran/quran_screen.dart';
 import 'features/azkar/azkar_screen.dart';
 import 'features/azkar/azkar_after_prayer_screen.dart';
 import 'features/calendar/calendar_screen.dart';
@@ -286,6 +287,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
             '/azkar_after_prayer': (context) => const AzkarAfterPrayerScreen(),
             '/calendar': (context) => const CalendarScreen(),
             '/quran_khatm': (context) => const QuranKhatmScreen(),
+            '/quran': (context) => const QuranScreen(),
             '/tasbeeh': (context) => const TasbeehScreen(),
           },
           builder: (context, child) {
