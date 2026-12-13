@@ -482,7 +482,7 @@ class _QuranKhatmScreenState extends State<QuranKhatmScreen> {
             child: _StatCard(
               icon: Icons.timelapse,
               title: 'الأيام المتبقية',
-              value: arabicDigits(_remainingDays),
+              value: arabicDigits(_isFinished ? 0 : _remainingDays),
             ),
           ),
         ],
