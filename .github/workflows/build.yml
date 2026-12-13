@@ -78,3 +78,46 @@ jobs:
         with:
           name: smoke-output
           path: smoke-out/
+
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Drop the Windows-only Java path (CI only)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
+      - name: Install Android platforms
+        run: |
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | $SM --licenses >/dev/null || true
+          $SM "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"
+      - name: Write signing material from repository secrets
+        run: |
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/sakeena-release.jks
+          {
+            echo "storeFile=sakeena-release.jks"
+            echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
+            echo "keyAlias=${{ secrets.KEY_ALIAS }}"
+            echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+          } > android/key.properties
+      - run: flutter pub get
+      - name: Build release APK (arm64)
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Check the built APK
+        run: |
+          ls -la build/app/outputs/flutter-apk/
+          $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging build/app/outputs/flutter-apk/*release*.apk | head -3
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs build/app/outputs/flutter-apk/*release*.apk | head -4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakeena-release-apk
+          path: build/app/outputs/flutter-apk/*release*.apk
+          retention-days: 14
