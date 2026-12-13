@@ -104,6 +104,7 @@ flutter:
   # Assets - Audio and images
   assets:
     - assets/images/
+    - assets/quran/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
@@ -139,3 +140,9 @@ flutter_launcher_icons:
   adaptive_icon_background: "#1B5E20"
   adaptive_icon_foreground: "assets/images/sakkena.png"
   min_sdk_android: 21
+  # The Quran text is set in the King Fahd Complex Hafs font. It is bundled
+  # unmodified with its licence: assets/fonts/KFGQPC-HAFS-LICENSE.txt
+  fonts:
+    - family: KFGQPC Hafs
+      fonts:
+        - asset: assets/fonts/KFGQPC-Hafs-V30.ttf
