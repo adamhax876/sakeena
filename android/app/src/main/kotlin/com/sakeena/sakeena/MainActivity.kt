@@ -83,13 +83,21 @@ class MainActivity: FlutterActivity() {
                 }
                 "schedulePreMaghribQuranAlarm" -> {
                     val timeMillis = call.argument<Long>("timeMillis") ?: 0L
-                    val success = scheduleNativePreMaghribQuranAlarm(timeMillis)
+                    val alarmId = call.argument<Int>("alarmId") ?: 760
+                    val success = scheduleNativePreMaghribQuranAlarm(timeMillis, alarmId)
                     result.success(success)
                 }
                 "scheduleIftarCannonAlarm" -> {
                     val timeMillis = call.argument<Long>("timeMillis") ?: 0L
-                    val success = scheduleNativeIftarCannonAlarm(timeMillis)
+                    val alarmId = call.argument<Int>("alarmId") ?: 761
+                    val success = scheduleNativeIftarCannonAlarm(timeMillis, alarmId)
                     result.success(success)
+                }
+                "cancelAlarmRange" -> {
+                    val from = call.argument<Int>("from") ?: 0
+                    val to = call.argument<Int>("to") ?: 0
+                    for (id in from..to) NativeAlarms.cancel(this, id)
+                    result.success(true)
                 }
                 "scheduleReminder" -> {
                     val timeMillis = call.argument<Long>("timeMillis") ?: 0L
@@ -183,11 +191,11 @@ class MainActivity: FlutterActivity() {
     private fun scheduleNativeBroadcastAlarm(timeMillis: Long): Boolean =
         NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_BROADCAST, 9999, timeMillis)
 
-    private fun scheduleNativePreMaghribQuranAlarm(timeMillis: Long): Boolean =
-        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_PRE_MAGHRIB_QURAN, 760, timeMillis)
+    private fun scheduleNativePreMaghribQuranAlarm(timeMillis: Long, alarmId: Int = 760): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_PRE_MAGHRIB_QURAN, alarmId, timeMillis)
 
-    private fun scheduleNativeIftarCannonAlarm(timeMillis: Long): Boolean =
-        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_IFTAR_CANNON, 761, timeMillis)
+    private fun scheduleNativeIftarCannonAlarm(timeMillis: Long, alarmId: Int = 761): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_IFTAR_CANNON, alarmId, timeMillis)
 
     private fun cancelNativeAlarm(alarmId: Int) {
         NativeAlarms.cancel(this, alarmId)
