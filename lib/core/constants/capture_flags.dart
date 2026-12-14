@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Screenshot-only switches. Nothing here is a product setting: every flag is
 /// off unless a capture build sets it explicitly, so a normal build behaves
 /// exactly as before.
@@ -11,6 +13,10 @@ class CaptureFlags {
 
   /// Call from main() with Uri.base, before the router rewrites the URL.
   static void readFromUri(Uri uri) {
+    // A phone install has no URL to read: a launcher start hands the app no
+    // query string. Guarding here means a future deep link cannot switch a
+    // capture flag on in a shipped build.
+    if (!kIsWeb) return;
     if (uri.queryParameters['static'] == '1') staticEntryAnimations = true;
   }
 
