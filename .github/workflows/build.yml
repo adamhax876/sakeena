@@ -116,6 +116,25 @@ jobs:
             echo "keyAlias=${{ secrets.KEY_ALIAS }}"
             echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
           } > android/key.properties
+      - name: Point Gradle at the mirror of Maven Central
+        # Maven Central keeps answering this runner with HTTP 429 for
+        # javawriter and asm, which the Android Gradle plugin itself needs
+        # before any app code compiles. The mirror serves the same artifacts
+        # and does not throttle. An init script reaches every project in the
+        # build, including the Flutter tool own included Gradle build.
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          gradle.afterProject { project ->
+              [project.buildscript.repositories, project.repositories].each { handler ->
+                  def existing = handler.toList()
+                  handler.clear()
+                  handler.maven { url mirrorUrl }
+                  existing.each { handler.add(it) }
+              }
+          }
+          GRADLE
       - run: flutter pub get
       - name: Shrink bundled images
         run: |
