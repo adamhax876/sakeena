@@ -77,6 +77,33 @@ class NativeAudioService {
     }
   }
   
+  /// Arms a reminder alarm that the native receiver turns into a notification.
+  ///
+  /// [repeatDays] re-arms the same alarm that many days later each time it fires,
+  /// so weekly reminders keep working even when the app is never opened again.
+  Future<bool> scheduleReminder(
+    DateTime time,
+    int alarmId, {
+    required String title,
+    required String body,
+    int repeatDays = 0,
+  }) async {
+    try {
+      final result = await _channel.invokeMethod<bool>('scheduleReminder', {
+        'timeMillis': time.millisecondsSinceEpoch,
+        'alarmId': alarmId,
+        'title': title,
+        'body': body,
+        'repeatDays': repeatDays,
+      });
+      debugPrint('NativeAudioService: Armed reminder $alarmId at $time (native=$result)');
+      return result ?? false;
+    } catch (e) {
+      debugPrint('NativeAudioService: Error arming reminder $alarmId: $e');
+      return false;
+    }
+  }
+
   /// Opens the maker-specific auto-start page (Realme/Oppo/Xiaomi...) or the app settings page.
   Future<String> openAutoStartSettings() async {
     try {
