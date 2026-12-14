@@ -48,6 +48,10 @@ class PrayerTimeService {
 
   /// Call from main() with Uri.base to remember a test build's seeded location.
   static void seedFromUri(Uri uri) {
+    // Test builds only, and only on the web: a phone install gets its location
+    // from GPS, never from a URL. Guarding here means a deep link added later
+    // cannot seed a city or a compass heading in a shipped build.
+    if (!kIsWeb) return;
     final q = uri.queryParameters;
     if ((q['lat'] ?? '').isNotEmpty) _seedLat = q['lat']!;
     if ((q['lng'] ?? '').isNotEmpty) _seedLng = q['lng']!;
