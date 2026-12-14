@@ -147,7 +147,13 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     // - In Ramadan: Tahajjud is enabled (same timing: 2hrs before Fajr)
     // - Outside Ramadan: Qiyam is enabled
     // Both use lastThirdReminder setting but with different labels
-    if (fajr != null && widget.settingsProvider.lastThirdReminder) {
+    // Tahajjud and Qiyam al-Layl are the same night reminder with two seasons:
+    // Ramadan runs صلاة التهجد, the rest of the year runs قيام الليل. Only one
+    // of them is ever active, and each has its own switch.
+    final nightReminderOn = isRamadan
+        ? widget.settingsProvider.tahajjudReminder
+        : widget.settingsProvider.lastThirdReminder;
+    if (fajr != null && nightReminderOn) {
       await AdhanAlarmService.instance.scheduleLastThirdAlarm(fajr, isRamadan: isRamadan);
     } else {
       await NativeAudioService.instance.cancelAlarm(710);
