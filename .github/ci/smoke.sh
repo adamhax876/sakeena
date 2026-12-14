@@ -7,7 +7,9 @@ mkdir -p $O
 S=$O/summary.txt
 : > $S
 say() { echo "$*" | tee -a $S; }
-APK=$(ls app-*x86_64*debug.apk | head -1)
+# SMOKE_APK lets the same script test a different build (for example the
+# release-mode x86_64 APK) without touching the debug smoke job.
+APK=${SMOKE_APK:-$(ls app-*x86_64*debug.apk | head -1)}
 
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 say "device: $(adb shell getprop ro.build.version.release) sdk $(adb shell getprop ro.build.version.sdk) size $(adb shell wm size | tr -d '\r')"
