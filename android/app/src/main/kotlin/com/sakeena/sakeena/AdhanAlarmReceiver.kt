@@ -23,15 +23,20 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         const val ACTION_PLAY_BROADCAST = "com.sakeena.ACTION_ALARM_BROADCAST"
         const val ACTION_PLAY_PRE_MAGHRIB_QURAN = "com.sakeena.ACTION_ALARM_PRE_MAGHRIB_QURAN"
         const val ACTION_PLAY_IFTAR_CANNON = "com.sakeena.ACTION_ALARM_IFTAR_CANNON"
+        /** Reminders (Tahajjud/Qiyam, Kahf, fasting, azkar) post a notification only. */
+        const val ACTION_REMINDER = "com.sakeena.ACTION_ALARM_REMINDER"
         const val EXTRA_MUEZZIN_ID = "muezzin_id"
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_IS_RAMADAN = "is_ramadan"
+        const val EXTRA_TITLE = "title"
+        const val EXTRA_BODY = "body"
         
         // Alarm IDs for prayers (from main.dart scheduling)
         const val ALARM_ID_MAGHRIB = 4
         
         private const val ADHAN_NOTIFICATION_CHANNEL_ID = "adhan_notification_channel"
         private const val ADHAN_NOTIFICATION_ID = 500
+        private const val REMINDER_CHANNEL_ID = "reminder_channel"
     }
     
     override fun onReceive(context: Context, intent: Intent) {
@@ -90,9 +95,67 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 Log.d(TAG, "Starting iftar cannon")
                 AdhanAudioService.playIftarCannon(context)
             }
+            ACTION_REMINDER -> {
+                val requestCode = intent.getIntExtra(EXTRA_ALARM_ID, 0)
+                val title = intent.getStringExtra(EXTRA_TITLE) ?: "تذكير"
+                val body = intent.getStringExtra(EXTRA_BODY) ?: ""
+                Log.d(TAG, "Reminder $requestCode: $title")
+                showReminderNotification(context, requestCode, title, body)
+                // Keep repeating reminders alive without the app being opened.
+                NativeAlarms.rescheduleFromSaved(context, requestCode)
+            }
         }
     }
     
+    /**
+     * Reminder notifications used to be posted from Dart, which meant the Dart
+     * alarm callback had to wake the Flutter engine. Now the alarm receiver posts
+     * them directly, so they survive the app being killed or force-stopped.
+     */
+    private fun showReminderNotification(context: Context, requestCode: Int, title: String, body: String) {
+        try {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    REMINDER_CHANNEL_ID,
+                    "التذكيرات",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "تذكيرات دينية"
+                    enableVibration(true)
+                    setShowBadge(true)
+                }
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val openIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                requestCode,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
+                .build()
+
+            notificationManager.notify(requestCode, notification)
+            Log.d(TAG, "Reminder notification shown: $requestCode")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing reminder notification", e)
+        }
+    }
+
     private fun showAdhanNotification(context: Context) {
         try {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
