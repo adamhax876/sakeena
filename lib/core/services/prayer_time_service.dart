@@ -1,4 +1,5 @@
 import 'package:adhan/adhan.dart';
+import 'package:flutter/foundation.dart';
 import 'package:location/location.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_constants.dart';
@@ -21,6 +22,13 @@ class PrayerTimeService {
 
   Future<void> initialize() async {
     await _loadSavedLocation();
+    if (_coordinates == null && _applySeededLocation()) {
+      // Screenshot and test builds only: --dart-define=SEED_LAT=..&SEED_LNG=..
+      // (or, on the web, ?lat=..&lng=..&city=..). A normal build has no seed,
+      // so this changes nothing for Adam.
+      _calculatePrayerTimes();
+      return;
+    }
     if (_coordinates == null) {
       await updateLocation();
     } else {
@@ -28,7 +36,51 @@ class PrayerTimeService {
     }
   }
 
+  /// Captured in main() before the router rewrites the URL, because by the time
+  /// this service initialises the query string is gone on the web.
+  static String _seedLat = '';
+  static String _seedLng = '';
+  static String _seedCity = '';
+
+  /// Call from main() with Uri.base to remember a test build's seeded location.
+  static void seedFromUri(Uri uri) {
+    final q = uri.queryParameters;
+    if ((q['lat'] ?? '').isNotEmpty) _seedLat = q['lat']!;
+    if ((q['lng'] ?? '').isNotEmpty) _seedLng = q['lng']!;
+    if ((q['city'] ?? '').isNotEmpty) _seedCity = q['city']!;
+  }
+
+  /// Applies a location handed in by a test build. Returns true when one was used.
+  bool _applySeededLocation() {
+    var lat = const String.fromEnvironment('SEED_LAT');
+    var lng = const String.fromEnvironment('SEED_LNG');
+    var city = const String.fromEnvironment('SEED_CITY');
+    if (lat.isEmpty) lat = _seedLat;
+    if (lng.isEmpty) lng = _seedLng;
+    if (city.isEmpty) city = _seedCity;
+    if (kIsWeb && (lat.isEmpty || lng.isEmpty)) {
+      final q = Uri.base.queryParameters;
+      lat = lat.isEmpty ? (q['lat'] ?? '') : lat;
+      lng = lng.isEmpty ? (q['lng'] ?? '') : lng;
+      city = city.isEmpty ? (q['city'] ?? '') : city;
+    }
+    final latD = double.tryParse(lat);
+    final lngD = double.tryParse(lng);
+    if (latD == null || lngD == null) return false;
+    _coordinates = Coordinates(latD, lngD);
+    _cityName = city.isEmpty ? 'القاهرة' : city;
+    _countryName = 'مصر';
+    _seeded = true;
+    return true;
+  }
+
+  /// True once a test build's seeded location has been applied. initialize() can
+  /// run more than once (main and the screens both call it), and a later run must
+  /// not wipe the seeded city name with the empty saved one.
+  bool _seeded = false;
+
   Future<void> _loadSavedLocation() async {
+    if (_seeded) return;
     final prefs = await SharedPreferences.getInstance();
     final lat = prefs.getDouble(AppConstants.keyLatitude);
     final lng = prefs.getDouble(AppConstants.keyLongitude);
@@ -139,6 +191,11 @@ class PrayerTimeService {
   Coordinates? get coordinates => _coordinates;
 
   String get locationName {
+    // A test build's seeded city wins, so a screenshot always shows a place name
+    // even if a later settings reload clears the saved one.
+    if ((_cityName == null || _cityName!.isEmpty) && _seedCity.isNotEmpty) {
+      return '$_seedCity، مصر';
+    }
     if (_cityName != null && _cityName!.isNotEmpty && _countryName != null && _countryName!.isNotEmpty) {
       return '$_cityName، $_countryName';
     } else if (_cityName != null && _cityName!.isNotEmpty) {
