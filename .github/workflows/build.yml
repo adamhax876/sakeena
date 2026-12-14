@@ -239,6 +239,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          emulator-boot-timeout: 900
           script: bash .github/ci/smoke.sh
         env:
           SMOKE_APK: smoke-release.apk
