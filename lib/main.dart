@@ -149,19 +149,32 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     // Both use lastThirdReminder setting but with different labels
     if (fajr != null && widget.settingsProvider.lastThirdReminder) {
       await AdhanAlarmService.instance.scheduleLastThirdAlarm(fajr, isRamadan: isRamadan);
+    } else {
+      await NativeAudioService.instance.cancelAlarm(710);
     }
     
     if (widget.settingsProvider.kahfReminder) {
       await AdhanAlarmService.instance.scheduleKahfAlarm();
+    } else {
+      await NativeAudioService.instance.cancelAlarm(720);
     }
     if (widget.settingsProvider.mondayFastingReminder) {
       await AdhanAlarmService.instance.scheduleMondayFastingAlarm();
+    } else {
+      await NativeAudioService.instance.cancelAlarm(730);
     }
     if (widget.settingsProvider.thursdayFastingReminder) {
       await AdhanAlarmService.instance.scheduleThursdayFastingAlarm();
+    } else {
+      await NativeAudioService.instance.cancelAlarm(740);
     }
     if (widget.settingsProvider.azkarAfterPrayer) {
       await AdhanAlarmService.instance.scheduleAzkarAlarms();
+    } else {
+      // Azkar uses one alarm per prayer, ids 750-754.
+      for (var id = 750; id < 760; id++) {
+        await NativeAudioService.instance.cancelAlarm(id);
+      }
     }
     
     // Schedule Ramadan-specific alarms using NATIVE AlarmManager (most reliable)
