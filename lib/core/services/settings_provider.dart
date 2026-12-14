@@ -27,6 +27,10 @@ class SettingsProvider extends ChangeNotifier {
   bool _whiteDaysReminder = true;
   bool _kahfReminder = true;
   bool _lastThirdReminder = false;
+  /// Ramadan-only companion of [_lastThirdReminder]: Tahajjud and Qiyam
+  /// al-Layl never run at the same time, one belongs to Ramadan, the other to
+  /// the rest of the year.
+  bool _tahajjudReminder = true;
   bool _azkarAfterPrayer = true;
 
   // Location Settings
@@ -48,6 +52,7 @@ class SettingsProvider extends ChangeNotifier {
   bool get whiteDaysReminder => _whiteDaysReminder;
   bool get kahfReminder => _kahfReminder;
   bool get lastThirdReminder => _lastThirdReminder;
+  bool get tahajjudReminder => _tahajjudReminder;
   bool get azkarAfterPrayer => _azkarAfterPrayer;
   String get calculationMethod => _calculationMethod;
   int get hijriAdjust => HijriService.adjustDays;
@@ -95,6 +100,7 @@ class SettingsProvider extends ChangeNotifier {
     _whiteDaysReminder = _prefs.getBool(AppConstants.keyWhiteDaysReminder) ?? true;
     _kahfReminder = _prefs.getBool(AppConstants.keyKahfReminder) ?? true;
     _lastThirdReminder = _prefs.getBool(AppConstants.keyLastThirdReminder) ?? false;
+    _tahajjudReminder = _prefs.getBool(AppConstants.keyTahajjudReminder) ?? true;
     _azkarAfterPrayer = _prefs.getBool(AppConstants.keyAzkarAfterPrayer) ?? true;
     _calculationMethod = _prefs.getString(AppConstants.keyCalculationMethod) ?? 'egyptian';
     HijriService.adjustDays = _prefs.getInt('hijri_adjust') ?? 0;
@@ -188,6 +194,12 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> setLastThirdReminder(bool value) async {
     _lastThirdReminder = value;
     await _prefs.setBool(AppConstants.keyLastThirdReminder, value);
+    notifyListeners();
+  }
+
+  Future<void> setTahajjudReminder(bool value) async {
+    _tahajjudReminder = value;
+    await _prefs.setBool(AppConstants.keyTahajjudReminder, value);
     notifyListeners();
   }
 
