@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -186,23 +187,35 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     // Schedule Ramadan-specific alarms using NATIVE AlarmManager (most reliable)
     // Pre-Maghrib Quran: 44 minutes before Maghrib
     // Iftar Cannon: 10 seconds before Maghrib
+    // Ramadan's two daily alarms are armed for the whole month, not just today,
+    // so they fire on days Adam never opens the app. Each day gets its own alarm
+    // id (762.. for pre-Maghrib, 800.. for the cannon) and its own Maghrib from
+    // timesFor(), so the time follows the real sunset instead of drifting.
     if (isRamadan) {
-      final maghrib = PrayerTimeService.instance.maghrib;
-      if (maghrib != null) {
-        // Pre-Maghrib Quran: 42 minutes 25 seconds before Maghrib
+      final now = DateTime.now();
+      final times = PrayerTimeService.instance;
+      var armed = 0;
+      for (var day = 0; day < 30; day++) {
+        final maghrib = times.timesFor(now.add(Duration(days: day)))?.maghrib;
+        if (maghrib == null) continue;
         final quranTime = maghrib.subtract(const Duration(minutes: 42, seconds: 25));
-        if (quranTime.isAfter(DateTime.now())) {
-          await NativeAudioService.instance.schedulePreMaghribQuranAlarm(quranTime);
-          debugPrint('Main: Scheduled native Pre-Maghrib Quran alarm at $quranTime');
+        if (quranTime.isAfter(now)) {
+          await NativeAudioService.instance
+              .schedulePreMaghribQuranAlarm(quranTime, alarmId: 762 + day);
+          armed++;
         }
-        
-        // Iftar Cannon: 10 seconds before Maghrib
         final cannonTime = maghrib.subtract(const Duration(seconds: 10));
-        if (cannonTime.isAfter(DateTime.now())) {
-          await NativeAudioService.instance.scheduleIftarCannonAlarm(cannonTime);
-          debugPrint('Main: Scheduled native Iftar Cannon alarm at $cannonTime');
+        if (cannonTime.isAfter(now)) {
+          await NativeAudioService.instance
+              .scheduleIftarCannonAlarm(cannonTime, alarmId: 800 + day);
+          armed++;
         }
       }
+      debugPrint('Main: Armed $armed Ramadan alarms across the next 30 days');
+    } else {
+      // Outside Ramadan nothing should still be waiting to play.
+      await NativeAudioService.instance.cancelAlarmRange(760, 791);
+      await NativeAudioService.instance.cancelAlarmRange(800, 829);
     }
     
     // Cancel any existing static notification (ID 999) to avoid duplicates
@@ -365,7 +378,25 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
+  /// Which tab the app opens on. Always the home tab in a normal build: this
+  /// only moves when a test passes --dart-define=INITIAL_TAB=settings (or, on
+  /// the web, ?tab=settings in the URL). Used to take screenshots of the other
+  /// tabs without driving the UI.
+  int _currentIndex = _initialTabIndex();
+
+  static int _initialTabIndex() {
+    var raw = const String.fromEnvironment('INITIAL_TAB');
+    if (raw.isEmpty && kIsWeb) {
+      raw = Uri.base.queryParameters['tab'] ?? '';
+    }
+    return switch (raw) {
+      'prayer' => 1,
+      'qibla' => 2,
+      'tasbeeh' => 3,
+      'settings' => 4,
+      _ => 0,
+    };
+  }
 
   // All screens including Qibla
   final List<Widget> _screens = const [
