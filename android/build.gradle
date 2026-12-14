@@ -9,6 +9,9 @@ ext.flutter = [
 
 allprojects {
     repositories {
+        // Same reason as settings.gradle: the mirror first, so a 429 from
+        // Maven Central cannot stop the app dependencies from resolving.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         google()
         mavenCentral()
     }
