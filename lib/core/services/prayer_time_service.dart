@@ -42,12 +42,18 @@ class PrayerTimeService {
   static String _seedLng = '';
   static String _seedCity = '';
 
+  /// Screenshot builds only: a fixed compass heading, so the qibla screen renders
+  /// instead of waiting for a magnetometer the capture device does not have.
+  static double? seedHeading;
+
   /// Call from main() with Uri.base to remember a test build's seeded location.
   static void seedFromUri(Uri uri) {
     final q = uri.queryParameters;
     if ((q['lat'] ?? '').isNotEmpty) _seedLat = q['lat']!;
     if ((q['lng'] ?? '').isNotEmpty) _seedLng = q['lng']!;
     if ((q['city'] ?? '').isNotEmpty) _seedCity = q['city']!;
+    final h = double.tryParse(q['heading'] ?? '');
+    if (h != null) seedHeading = h;
   }
 
   /// Applies a location handed in by a test build. Returns true when one was used.
