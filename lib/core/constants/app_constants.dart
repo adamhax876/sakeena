@@ -103,6 +103,7 @@ class AppConstants {
   static const String keyDarkMode = 'dark_mode';
   static const String keyRamadanMode = 'ramadan_mode';
   static const String keyAutoRamadanMode = 'auto_ramadan_mode';
+  static const String keyTahajjudReminder = 'tahajjud_reminder';
   static const String keyMondayFastingReminder = 'monday_fasting_reminder';
   static const String keyThursdayFastingReminder = 'thursday_fasting_reminder';
   static const String keyWhiteDaysReminder = 'white_days_reminder';
