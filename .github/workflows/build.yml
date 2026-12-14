@@ -194,6 +194,26 @@ jobs:
           SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
           yes | $SM --licenses >/dev/null || true
           $SM "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"
+      - name: Write signing material from repository secrets
+        run: |
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/sakeena-release.jks
+          {
+            echo "storeFile=sakeena-release.jks"
+            echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
+            echo "keyAlias=${{ secrets.KEY_ALIAS }}"
+            echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+          } > android/key.properties
+      - name: Point Gradle at the mirror of Maven Central
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url mirrorUrl }
+              }
+          }
+          GRADLE
       - run: flutter pub get
       - name: Shrink bundled images
         run: |
