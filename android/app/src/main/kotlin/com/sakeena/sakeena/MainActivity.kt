@@ -91,6 +91,24 @@ class MainActivity: FlutterActivity() {
                     val success = scheduleNativeIftarCannonAlarm(timeMillis)
                     result.success(success)
                 }
+                "scheduleReminder" -> {
+                    val timeMillis = call.argument<Long>("timeMillis") ?: 0L
+                    val alarmId = call.argument<Int>("alarmId") ?: 0
+                    val title = call.argument<String>("title") ?: ""
+                    val body = call.argument<String>("body") ?: ""
+                    val repeatDays = call.argument<Int>("repeatDays") ?: 0
+                    val success = NativeAlarms.schedule(
+                        this,
+                        AdhanAlarmReceiver.ACTION_REMINDER,
+                        alarmId,
+                        timeMillis,
+                        false,
+                        title,
+                        body,
+                        repeatDays
+                    )
+                    result.success(success)
+                }
                 "extractRawAudio" -> {
                     val name = call.argument<String>("name") ?: ""
                     try {
@@ -175,19 +193,23 @@ class MainActivity: FlutterActivity() {
         NativeAlarms.cancel(this, alarmId)
     }
 
+    /**
+     * Copies a bundled res/raw track into the cache and returns its path, so the
+     * Dart player can play it. Returns null when the resource is missing.
+     */
     private fun extractRawAudio(name: String): String? {
         val fileName = name.substringAfterLast('/')
         if (fileName.isEmpty()) return null
         val resourceId = resources.getIdentifier(fileName.substringBeforeLast('.', fileName), "raw", packageName)
         if (resourceId == 0) {
-            Log.w(TAG, "no res/raw resource for " + fileName)
+            Log.w(TAG, "no res/raw resource for $fileName")
             return null
         }
         val directory = File(cacheDir, "audio")
         if (!directory.exists() && !directory.mkdirs()) return null
         val target = File(directory, fileName)
         if (target.exists() && target.length() > 0) return target.absolutePath
-        val temporary = File(directory, fileName + ".part")
+        val temporary = File(directory, "$fileName.part")
         resources.openRawResource(resourceId).use { input ->
             temporary.outputStream().use { output -> input.copyTo(output) }
         }
@@ -199,7 +221,7 @@ class MainActivity: FlutterActivity() {
         return target.absolutePath
     }
 
-    /** Removes the cache copy made by extractRawAudio. */
+    /** Removes the cache copy made by [extractRawAudio]. */
     private fun deleteCachedAudio(name: String): Boolean {
         val target = File(File(cacheDir, "audio"), name.substringAfterLast('/'))
         return !target.exists() || target.delete()
