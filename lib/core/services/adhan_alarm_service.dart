@@ -391,7 +391,7 @@ class AdhanAlarmService {
         await NativeAudioService.instance.scheduleReminder(
           lastThirdTime,
           710,
-          title: isRamadan ? 'صلاة التهجد 🌙' : 'الثلث الأخير من الليل 🌃',
+          title: isRamadan ? 'صلاة التهجد 🌙' : 'قيام الليل 🌃',
           body: isRamadan
               ? 'حان وقت صلاة التهجد - قم فصلّ'
               : 'وقت استجابة الدعاء وقيام الليل',
