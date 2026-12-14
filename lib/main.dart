@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/services/settings_provider.dart';
+import 'core/constants/capture_flags.dart';
 import 'core/services/prayer_time_service.dart';
 import 'core/services/hijri_service.dart';
 import 'core/services/notification_service.dart';
@@ -30,6 +31,7 @@ import 'package:permission_handler/permission_handler.dart';
 void main() async {
   // Read a test build's seeded location before the router rewrites the URL.
   PrayerTimeService.seedFromUri(Uri.base);
+  CaptureFlags.readFromUri(Uri.base);
   WidgetsFlutterBinding.ensureInitialized();
   
   // Initialize date formatting for Arabic locale
