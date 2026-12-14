@@ -28,6 +28,8 @@ import 'core/services/native_adhan_scheduler.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 void main() async {
+  // Read a test build's seeded location before the router rewrites the URL.
+  PrayerTimeService.seedFromUri(Uri.base);
   WidgetsFlutterBinding.ensureInitialized();
   
   // Initialize date formatting for Arabic locale
