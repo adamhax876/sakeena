@@ -189,41 +189,25 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) => settings.setKahfReminder(value),
                 ),
                 const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('قيام الليل'),
-                  subtitle: const Text('تذكير في الثلث الأخير من الليل'),
-                  secondary: const Icon(Icons.nights_stay),
-                  value: settings.lastThirdReminder,
-                  onChanged: (value) => settings.setLastThirdReminder(value),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: Row(
-                    children: [
-                      const Text('صلاة التهجد'),
-                      if (!HijriService.instance.isRamadan) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade300,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text('رمضان فقط', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                        ),
-                      ],
-                    ],
+                // One row per season: رمضان shows التهجد, the rest of the year
+                // shows قيام الليل. They are the same night reminder, so showing
+                // both made it look like two switches that fought each other.
+                if (HijriService.instance.isRamadan)
+                  SwitchListTile(
+                    title: const Text('صلاة التهجد'),
+                    subtitle: const Text('تذكير بصلاة التهجد في الثلث الأخير من الليل'),
+                    secondary: const Icon(Icons.self_improvement),
+                    value: settings.tahajjudReminder,
+                    onChanged: (value) => settings.setTahajjudReminder(value),
+                  )
+                else
+                  SwitchListTile(
+                    title: const Text('قيام الليل'),
+                    subtitle: const Text('تذكير في الثلث الأخير من الليل'),
+                    secondary: const Icon(Icons.nights_stay),
+                    value: settings.lastThirdReminder,
+                    onChanged: (value) => settings.setLastThirdReminder(value),
                   ),
-                  subtitle: Text(HijriService.instance.isRamadan 
-                    ? 'تذكير بصلاة التهجد في رمضان'
-                    : 'يُفعّل تلقائياً في رمضان'),
-                  secondary: Icon(Icons.self_improvement, 
-                    color: HijriService.instance.isRamadan ? null : Colors.grey),
-                  value: HijriService.instance.isRamadan ? settings.lastThirdReminder : false,
-                  onChanged: HijriService.instance.isRamadan 
-                    ? (value) => settings.setLastThirdReminder(value)
-                    : null,
-                ),
                 const Divider(height: 1),
                 SwitchListTile(
                   title: const Text('أذكار بعد الصلاة'),
