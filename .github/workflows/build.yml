@@ -124,7 +124,10 @@ jobs:
       - name: Generate the app version constant from pubspec
         run: python3 tool/gen_version.py
       - name: Build release APK (arm64)
-        run: flutter build apk --release --target-platform android-arm64
+        # Both ABIs: arm64 for modern phones and arm for the 32-bit phones that
+        # are still common in Egypt. With only android-arm64 the "universal"
+        # app-release.apk was arm64-only and would have locked those users out.
+        run: flutter build apk --release --target-platform android-arm64,android-arm
       - name: Check the built APK
         run: |
           ls -la build/app/outputs/flutter-apk/
@@ -144,6 +147,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk sakeena-1.0.1-arm64.apk
+          # The universal APK: one file that installs on 64-bit and 32-bit phones.
+          cp build/app/outputs/flutter-apk/app-release.apk sakeena-1.0.1.apk
           gh release create "sakeena-1.0.1-test" --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --title "Sakeena 1.0.1 test build" --notes "Test build for Adam (versionCode 2). Temporary: deleted once he has installed it." || true
-          gh release upload "sakeena-1.0.1-test" sakeena-1.0.1-arm64.apk --clobber --repo "${{ github.repository }}"
+          gh release upload "sakeena-1.0.1-test" sakeena-1.0.1.apk --clobber --repo "${{ github.repository }}"
