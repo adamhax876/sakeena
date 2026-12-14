@@ -51,7 +51,12 @@ class SettingsProvider extends ChangeNotifier {
   bool get thursdayFastingReminder => _thursdayFastingReminder;
   bool get whiteDaysReminder => _whiteDaysReminder;
   bool get kahfReminder => _kahfReminder;
-  bool get lastThirdReminder => _lastThirdReminder;
+  /// The night reminder that is actually active: Ramadan runs صلاة التهجد,
+  /// the rest of the year runs قيام الليل. Callers that only need "is the night
+  /// reminder on" use this and never see the season split.
+  bool get lastThirdReminder =>
+      HijriService.instance.isRamadan ? _tahajjudReminder : _lastThirdReminder;
+  bool get qiyamReminder => _lastThirdReminder;
   bool get tahajjudReminder => _tahajjudReminder;
   bool get azkarAfterPrayer => _azkarAfterPrayer;
   String get calculationMethod => _calculationMethod;
