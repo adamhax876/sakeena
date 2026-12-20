@@ -9,13 +9,13 @@ adb shell wm size 780x1688
 adb shell wm density 320
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
+adb shell su 0 setprop persist.sys.timezone Africa/Cairo
 adb shell setprop persist.sys.timezone Africa/Cairo
-CAIRO=$(TZ=Africa/Cairo date +%Y%m%d.%H%M%S)
-adb shell "su 0 toybox date $CAIRO" || adb shell "date $CAIRO" || true
 adb shell "am broadcast -a android.intent.action.TIMEZONE_CHANGED" >/dev/null 2>&1
+adb shell "am broadcast -a android.intent.action.TIME_SET" >/dev/null 2>&1
 adb emu geo fix 33.8116 27.2579
 sleep 3
-echo "shots: device date $(adb shell date | tr -d '\r')"
+echo "shots: tz=$(adb shell getprop persist.sys.timezone | tr -d '\r') date=$(adb shell date | tr -d '\r')"
 adb install -r -g "$APK" >/dev/null 2>&1
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
 adb shell am force-stop $P
@@ -33,11 +33,11 @@ sleep 4
 adb shell input tap 640 1002
 sleep 6
 snap 01_home
+echo "shots: home date=$(adb shell date | tr -d '\r')"
 adb shell input tap 390 1500
 sleep 7
 snap 02_target
 adb shell input keyevent KEYCODE_BACK
 sleep 4
 snap 03_home_again
-echo "shots: final date $(adb shell date | tr -d '\r')"
 ls -la $O
