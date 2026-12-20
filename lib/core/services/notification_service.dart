@@ -131,6 +131,51 @@ class NotificationService {
     );
   }
 
+  /// Schedule the two Ramadan alerts (Quran before Maghrib, iftar cannon) for
+  /// the next [days] days, not just today. The old single-day version only
+  /// fired on a day the app happened to be opened, so a user who did not open
+  /// the app that morning got no cannon and no pre-Maghrib Quran.
+  Future<void> scheduleRamadanAlertsAhead({int days = 7}) async {
+    final now = DateTime.now();
+    for (var i = 0; i < days; i++) {
+      final day = now.add(Duration(days: i));
+      final hijriDay = HijriService.instance.hijriOn(day);
+      if (hijriDay.hMonth != AppConstants.ramadanMonth) continue;
+
+      final times = PrayerTimeService.instance.timesFor(day);
+      final maghrib = times?.maghrib;
+      if (maghrib == null) continue;
+
+      final quranTime = maghrib.subtract(
+        Duration(minutes: AppConstants.preMaghribQuranMinutes),
+      );
+      if (quranTime.isAfter(now)) {
+        await _scheduleNotification(
+          id: 1100 + i * 2,
+          title: 'قرآن قبل المغرب 🎙️',
+          body: 'تلاوة للشيخ محمد رفعت',
+          scheduledTime: quranTime,
+          channelId: AppConstants.ramadanChannelId,
+          payload: 'pre_maghrib_quran',
+        );
+      }
+
+      final cannonTime = maghrib.subtract(
+        Duration(seconds: AppConstants.iftarCannonSecondsBeforeAdhan),
+      );
+      if (cannonTime.isAfter(now)) {
+        await _scheduleNotification(
+          id: 1101 + i * 2,
+          title: 'مدفع الإفطار! 💥',
+          body: 'مدفع الإفطاااار اضرب!',
+          scheduledTime: cannonTime,
+          channelId: AppConstants.ramadanChannelId,
+          payload: 'iftar_cannon',
+        );
+      }
+    }
+  }
+
   // Schedule Pre-Maghrib Quran (44 minutes before Maghrib) - Ramadan only
   Future<void> schedulePreMaghribQuran() async {
     final maghrib = PrayerTimeService.instance.maghrib;
@@ -383,8 +428,8 @@ class NotificationService {
 
     // Use Hijri Date for Ramadan special features (Strictly Ramadan only)
     if (HijriService.instance.isRamadan) {
-      await schedulePreMaghribQuran();
-      await scheduleIftarCannon();
+      // A week ahead, so the alerts still fire on days the app is not opened.
+      await scheduleRamadanAlertsAhead();
     }
 
     await scheduleFastingReminders(settings);
