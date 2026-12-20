@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Ramadan 1448 screen captures for the promo video. Runs on the CI emulator.
 P=com.sakeena.sakeena
-O=shots
+O=smoke-out/shots
 mkdir -p $O
 APK=$(ls app-*x86_64*debug.apk 2>/dev/null | head -1)
 echo "shots: APK=$APK"
