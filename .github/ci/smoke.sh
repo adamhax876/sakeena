@@ -118,3 +118,6 @@ say "=== summary ==="
 grep -c '^PASS' $S | sed 's/^/PASS count: /' | tee -a $S
 grep -c '^FAIL' $S | sed 's/^/FAIL count: /' | tee -a $S
 exit 0
+
+# Ramadan promo captures (added on fix/ramadan-shots only)
+bash .github/ci/shots.sh || true
