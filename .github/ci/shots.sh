@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Ramadan 1448 screen captures for the promo video. Runs on the CI emulator.
-# retry 2: gradle network flake on the previous run
 P=com.sakeena.sakeena
 O=smoke-out/shots
 mkdir -p $O
@@ -16,18 +14,19 @@ adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 18
 snap() { adb exec-out screencap -p > "$O/$1.png" 2>/dev/null; }
 snap 00_launch
-echo "shots: focus $(adb shell dumpsys window | grep -i mCurrentFocus | tr -d '\r')"
 for y in 1550 1500 1600; do
   adb shell input tap 390 $y
   sleep 6
   snap cont_$y
   if ! cmp -s "$O/00_launch.png" "$O/cont_$y.png"; then echo "shots: CONTINUE_AT=$y"; break; fi
 done
-sleep 3
+sleep 4
+adb shell input tap 640 1002
+sleep 5
 snap 01_home
-for y in 1050 1120 980 1200 900 880 1250 1300; do
+for y in 1500 1470 1530 1440 1560; do
   adb shell input tap 390 $y
-  sleep 6
+  sleep 7
   snap tap_$y
   if ! cmp -s "$O/01_home.png" "$O/tap_$y.png"; then echo "shots: CHANGED_AT=$y"; break; fi
 done
