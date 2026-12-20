@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Ramadan 1448 screen captures for the promo video. Runs on the CI emulator.
+# retry 2: gradle network flake on the previous run
 P=com.sakeena.sakeena
 O=smoke-out/shots
 mkdir -p $O
