@@ -16,6 +16,7 @@ import 'features/settings/settings_screen.dart';
 import 'features/azkar/azkar_screen.dart';
 import 'features/azkar/azkar_after_prayer_screen.dart';
 import 'features/calendar/calendar_screen.dart';
+import 'features/ramadan/ramadan_1448_screen.dart';
 import 'features/quran_khatm/quran_khatm_screen.dart';
 import 'features/onboarding/permissions_screen.dart';
 import 'features/splash/splash_screen.dart';
@@ -285,6 +286,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
             '/azkar': (context) => const AzkarScreen(),
             '/azkar_after_prayer': (context) => const AzkarAfterPrayerScreen(),
             '/calendar': (context) => const CalendarScreen(),
+            '/ramadan1448': (context) => const Ramadan1448Screen(),
             '/quran_khatm': (context) => const QuranKhatmScreen(),
             '/tasbeeh': (context) => const TasbeehScreen(),
           },

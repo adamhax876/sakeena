@@ -12,6 +12,7 @@ import '../../widgets/prayer_card.dart';
 import '../../widgets/date_header.dart';
 import '../../widgets/next_prayer_card.dart';
 import '../../widgets/khatm_card.dart';
+import '../../widgets/ramadan_guide_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -226,6 +227,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
                       // Quran khatm planner entry point
                       const KhatmCard().animate().fadeIn(delay: 250.ms),
+
+                      const SizedBox(height: 12),
+
+                      // Ramadan 1448 guide (dates, Laylat al-Qadr, Eid)
+                      const RamadanGuideCard().animate().fadeIn(delay: 260.ms),
 
                       const SizedBox(height: 8),
 
