@@ -4,12 +4,18 @@ O=smoke-out/shots
 mkdir -p $O
 APK=$(ls app-*x86_64*debug.apk 2>/dev/null | head -1)
 echo "shots: APK=$APK"
+adb root >/dev/null 2>&1; sleep 2; adb wait-for-device
 adb shell wm size 780x1688
 adb shell wm density 320
+adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
 adb shell setprop persist.sys.timezone Africa/Cairo
+CAIRO=$(TZ=Africa/Cairo date +%Y%m%d.%H%M%S)
+adb shell "su 0 toybox date $CAIRO" || adb shell "date $CAIRO" || true
+adb shell "am broadcast -a android.intent.action.TIMEZONE_CHANGED" >/dev/null 2>&1
 adb emu geo fix 33.8116 27.2579
 sleep 3
+echo "shots: device date $(adb shell date | tr -d '\r')"
 adb install -r -g "$APK" >/dev/null 2>&1
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
 adb shell am force-stop $P
@@ -33,5 +39,5 @@ snap 02_target
 adb shell input keyevent KEYCODE_BACK
 sleep 4
 snap 03_home_again
-adb shell date
+echo "shots: final date $(adb shell date | tr -d '\r')"
 ls -la $O
