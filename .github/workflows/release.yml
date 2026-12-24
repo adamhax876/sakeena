@@ -97,3 +97,23 @@ jobs:
         with:
           name: release-verify
           path: smoke-out/
+      - name: Show the check output
+        if: always()
+        run: |
+          echo '--- summary ---'
+          cat smoke-out/summary.txt || true
+          echo '--- fatal ---'
+          grep -A15 'FATAL EXCEPTION' smoke-out/logcat.txt | head -40 || true
+      - name: Publish the screenshots
+        if: always()
+        run: |
+          git config user.name "sakeena-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B ci-shots
+          mkdir -p shots
+          cp smoke-out/*.png shots/ 2>/dev/null || true
+          cp smoke-out/*.xml shots/ 2>/dev/null || true
+          cp smoke-out/summary.txt shots/ 2>/dev/null || true
+          git add -f shots
+          git commit -m "shots: release verify $(date -u +%FT%TZ)" || true
+          git push -f origin ci-shots
