@@ -37,7 +37,7 @@ jobs:
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::KEYSTORE_BASE64 secret is missing"; exit 1; fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/sakeena-release.jks
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/sakeena-release.jks
           printf 'storeFile=sakeena-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
       - run: flutter pub get
       - name: Build signed release APK (ARM 32+64)
