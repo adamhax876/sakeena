@@ -72,31 +72,52 @@ jobs:
           || gh release upload "v$VER" "sakeena-$VER.apk" --repo "$GITHUB_REPOSITORY" --clobber
 
   verify:
-    needs: release
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-java@v4
         with:
-          name: sakeena-release-apk
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Drop the Windows-only Java path (CI only, repo file untouched on disk)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
+      - name: Install Android platforms
+        run: |
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | $SM --licenses >/dev/null || true
+          $SM "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"
+      - name: Restore the release keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/sakeena-release.jks
+          printf 'storeFile=sakeena-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
+      - run: flutter pub get
+      - name: Build an x86_64 release APK for the emulator
+        run: flutter build apk --release --target-platform android-x64
+      - name: Stage the APK for the check
+        run: cp build/app/outputs/flutter-apk/app-release.apk ./app-release.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Install the release APK and open the Ramadan screens
+      - name: Install the x86_64 APK and open the Ramadan screens
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           script: bash .github/ci/verify_release.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: release-verify
-          path: smoke-out/
       - name: Show the check output
         if: always()
         run: |
@@ -115,5 +136,10 @@ jobs:
           cp smoke-out/*.xml shots/ 2>/dev/null || true
           cp smoke-out/summary.txt shots/ 2>/dev/null || true
           git add -f shots
-          git commit -m "shots: release verify $(date -u +%FT%TZ)" || true
+          git commit -m "shots: x64 verify $(date -u +%FT%TZ)" || true
           git push -f origin ci-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-verify-x64
+          path: smoke-out/
