@@ -1,0 +1,7 @@
+apk: app-release.apk 76014795
+PASS install
+focus:   mCurrentFocus=Window{45ed922 u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+focus home:   mCurrentFocus=Window{45ed922 u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+focus ramadan:   mCurrentFocus=Window{d506097 u0 com.android.settings/com.android.settings.fuelgauge.RequestIgnoreBatteryOptimizations}
+focus qadr:   mCurrentFocus=Window{45ed922 u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+PASS no crash in logcat
