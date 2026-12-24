@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Drop the Windows-only Java path (CI only, repo file untouched on disk)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
