@@ -103,7 +103,15 @@ jobs:
           printf 'storeFile=sakeena-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
       - run: flutter pub get
       - name: Build an x86_64 release APK for the emulator
-        run: flutter build apk --release --target-platform android-x64
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000"
+        run: |
+          for attempt in 1 2 3; do
+            echo "attempt $attempt"
+            if flutter build apk --release --target-platform android-x64; then exit 0; fi
+            sleep 45
+          done
+          echo "::error::x64 release build failed after 3 attempts"; exit 1
       - name: Stage the APK for the check
         run: cp build/app/outputs/flutter-apk/app-release.apk ./app-release.apk
       - name: Enable KVM
