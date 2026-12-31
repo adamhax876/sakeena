@@ -87,4 +87,4 @@ jobs:
           git config user.email "ci@users.noreply.github.com"
           git add -f suhoor-result
           git commit -m "suhoor result $(date -u +%FT%TZ)" || true
-          git push origin HEAD:test/suhoor-1.0.4 || true
+          git push origin HEAD:${{ github.ref_name }} || true
