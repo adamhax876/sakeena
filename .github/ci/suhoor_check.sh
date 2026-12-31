@@ -29,7 +29,7 @@ cat > $O/seed.xml <<XML
 <double name="flutter.longitude" value="33.8116" />
 <string name="flutter.city_name">Hurghada</string>
 <string name="flutter.country_name">Egypt</string>
-<boolean name="permissions_granted" value="true" />
+<boolean name="flutter.permissions_granted" value="true" />
 <boolean name="flutter.ramadan_mode" value="true" />
 <boolean name="flutter.auto_ramadan_mode" value="true" />
 </map>
@@ -68,6 +68,7 @@ adb logcat -d > $O/logcat_ramadan.txt 2>&1
 adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus > $O/focus.txt 2>&1
 adb shell cat $PREFS > $O/prefs_ramadan.xml 2>&1
 say "info focus: $(cat $O/focus.txt | tr -d '\r')"
+say "info services line: $(grep -m1 'AdhanAlarmService initialized' $O/logcat_ramadan.txt | sed 's/^.*: //')"
 say "info hijri line: $(grep -m1 'HijriService: Current Hijri month' $O/logcat_ramadan.txt | sed 's/^.*: //')"
 say "info armed line: $(grep -m1 'Armed .* Ramadan alarms' $O/logcat_ramadan.txt | sed 's/^.*: //')"
 adb shell dumpsys alarm > $O/alarms_ramadan.txt 2>&1
