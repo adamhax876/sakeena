@@ -5,6 +5,9 @@ on:
   push:
     branches: ['test/**']
 
+permissions:
+  contents: write
+
 jobs:
   suhoor:
     runs-on: ubuntu-24.04
