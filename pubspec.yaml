@@ -105,6 +105,10 @@ flutter:
   assets:
     - assets/images/
     - assets/quran/
+    # The KFGQPC licence grants use, copy and distribution of the font only to
+    # whoever obtains it "accompanying this license", so the licence text ships
+    # inside the APK next to the font it covers.
+    - assets/fonts/KFGQPC-HAFS-LICENSE.txt
 
   # The Quran text is set in the King Fahd Complex Hafs font. It is bundled
   # unmodified with its licence: assets/fonts/KFGQPC-HAFS-LICENSE.txt
