@@ -79,6 +79,7 @@
                 <action android:name="com.sakeena.ACTION_ALARM_BROADCAST" />
                 <action android:name="com.sakeena.ACTION_ALARM_PRE_MAGHRIB_QURAN" />
                 <action android:name="com.sakeena.ACTION_ALARM_IFTAR_CANNON" />
+                <action android:name="com.sakeena.ACTION_ALARM_SUHOOR" />
             </intent-filter>
         </receiver>
         
