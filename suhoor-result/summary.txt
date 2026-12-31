@@ -1,0 +1,22 @@
+device sdk 34
+PASS install (fresh, no prefs)
+info date now: Sat Feb 20 12:00:00 EET 2027
+info gps fixed to Hurghada
+info seeded location only: 1 latitude key(s)
+info focus after launch: com.sakeena.sakeena
+info screen 320x640
+info left onboarding after tap at 90%
+info dialog stole focus: com.android.settings
+info focus after back: com.sakeena.sakeena
+info focus:   mCurrentFocus=Window{9c037ca u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+info services line: AdhanAlarmService initialized
+info hijri line: Current Hijri month = 9, Ramadan month = 9, isRamadan = true
+info battery prompt line: Requesting battery optimization exemption...
+info armed line: Armed 89 Ramadan alarms across the next 30 days
+PASS suhoor alarms armed on a clean install with the prompt dismissed (29 entries)
+PASS suhoor notification posted with the suhoor title
+PASS suhoor notification carries the suhoor body
+info date now: Thu Jul 15 12:00:00 EEST 2027
+PASS no suhoor alarms armed outside Ramadan
+done
+VERDICT: PASS
