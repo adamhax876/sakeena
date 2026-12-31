@@ -30,7 +30,10 @@ class PrayerTimeService {
       return;
     }
     if (_coordinates == null) {
-      await updateLocation();
+      final found = await updateLocation();
+      if (!found) {
+        debugPrint('PrayerTimeService: no location, times not available yet');
+      }
     } else {
       _calculatePrayerTimes();
     }
@@ -120,25 +123,39 @@ class PrayerTimeService {
   Future<bool> updateLocation() async {
     try {
       // Check if location service is enabled
-      bool serviceEnabled = await _location.serviceEnabled();
+      // Every call here can open a system dialog or wait on the GPS, and none of
+      // them is under the app's control. Without a bound, a user who ignores the
+      // dialog or a device with no fix leaves startup waiting forever, and nothing
+      // gets armed. Each step is capped; on failure we fall through to "no
+      // coordinates" and the app keeps working with whatever it has.
+      bool serviceEnabled = await _location
+          .serviceEnabled()
+          .timeout(const Duration(seconds: 10));
       if (!serviceEnabled) {
-        serviceEnabled = await _location.requestService();
+        serviceEnabled = await _location
+            .requestService()
+            .timeout(const Duration(seconds: 20));
         if (!serviceEnabled) {
           return false;
         }
       }
 
       // Check permission
-      PermissionStatus permission = await _location.hasPermission();
+      PermissionStatus permission = await _location
+          .hasPermission()
+          .timeout(const Duration(seconds: 10));
       if (permission == PermissionStatus.denied) {
-        permission = await _location.requestPermission();
+        permission = await _location
+            .requestPermission()
+            .timeout(const Duration(seconds: 20));
         if (permission != PermissionStatus.granted) {
           return false;
         }
       }
 
       // Get current location
-      final locationData = await _location.getLocation();
+      final locationData =
+          await _location.getLocation().timeout(const Duration(seconds: 15));
 
       if (locationData.latitude == null || locationData.longitude == null) {
         return false;
