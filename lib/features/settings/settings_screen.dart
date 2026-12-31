@@ -133,7 +133,7 @@ class SettingsScreen extends StatelessWidget {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.lock_clock),
-                  title: const Text('منع إغلاق الأذان عند سحب التطبيق'),
+                  title: const Text('الأذان مش شغال؟'),
                   subtitle: const Text('ريلمي / أوبو / شاومي / فيفو'),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => _showKeepAliveHelp(context),
