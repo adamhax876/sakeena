@@ -10,6 +10,8 @@ mkdir -p $O
 S=$O/summary.txt
 : > $S
 say() { echo "$*" | tee -a $S; }
+FAILED=0
+bad() { FAILED=1; say "FAIL $*"; }
 
 shot() { adb exec-out screencap -p > $O/$1.png 2>/dev/null; }
 
@@ -20,7 +22,7 @@ say "device sdk $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 
 # a genuinely clean install: no data, no preferences
 adb uninstall $P >/dev/null 2>&1
-adb install -g app-release.apk > $O/install.txt 2>&1 && say "PASS install (fresh, no prefs)" || say "FAIL install"
+adb install -g app-release.apk > $O/install.txt 2>&1 && say "PASS install (fresh, no prefs)" || bad "install"
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
 adb shell settings put global auto_time 0 >/dev/null 2>&1
 adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
@@ -36,17 +38,21 @@ shot 01-onboarding
 say "info focus after launch: $(focus_pkg)"
 
 # tap through onboarding: the continue button sits low on the screen
-SIZE=$(adb shell wm size | tr -d '\r' | sed 's/.*: //')
+SIZE=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: //')
 W=${SIZE%x*}; H=${SIZE#*x}
 say "info screen ${W}x${H}"
 X=$((W/2))
-for frac in 88 80 72; do
+# the continue button sits below the fold on this screen: scroll to the bottom
+adb shell input swipe $X $((H*80/100)) $X $((H*25/100)) 300 >/dev/null 2>&1
+sleep 3
+shot 02-scrolled
+for frac in 90 95 85; do
   Y=$((H*frac/100))
   adb shell input tap $X $Y >/dev/null 2>&1
   sleep 10
-  shot "02-after-tap-$frac"
-  if adb logcat -d 2>/dev/null | grep -q 'Main: Armed'; then
-    say "info arming reached after tap at ${frac}%"
+  shot "03-after-tap-$frac"
+  if adb logcat -d 2>/dev/null | grep -qE 'Main: (Armed|Requesting battery)'; then
+    say "info left onboarding after tap at ${frac}%"
     break
   fi
 done
@@ -71,15 +77,15 @@ say "info battery prompt line: $(grep -m1 'Requesting battery optimization exemp
 say "info armed line: $(grep -m1 'Armed .* Ramadan alarms' $O/logcat_ramadan.txt | sed 's/^.*: //')"
 adb shell dumpsys alarm > $O/alarms_ramadan.txt 2>&1
 N=$(grep -c "com.sakeena.ACTION_ALARM_SUHOOR" $O/alarms_ramadan.txt)
-[ "$N" -gt 0 ] && say "PASS suhoor alarms armed on a clean install with the prompt dismissed ($N entries)" || say "FAIL no suhoor alarms armed on a clean install"
+[ "$N" -gt 0 ] && say "PASS suhoor alarms armed on a clean install with the prompt dismissed ($N entries)" || bad "no suhoor alarms armed on a clean install"
 
 # the receiver still posts the right text
 adb logcat -c
 adb shell am broadcast -a com.sakeena.ACTION_ALARM_SUHOOR -n $P/.AdhanAlarmReceiver --ei alarm_id 830 > $O/broadcast.txt 2>&1
 sleep 10
 adb shell dumpsys notification --noredact > $O/notif.txt 2>&1
-grep -q "وقت السحور" $O/notif.txt && say "PASS suhoor notification posted with the suhoor title" || say "FAIL suhoor notification title not found"
-grep -q "باقي نص ساعة على الفجر" $O/notif.txt && say "PASS suhoor notification carries the suhoor body" || say "FAIL suhoor notification body not found"
+grep -q "وقت السحور" $O/notif.txt && say "PASS suhoor notification posted with the suhoor title" || bad "suhoor notification title not found"
+grep -q "باقي نص ساعة على الفجر" $O/notif.txt && say "PASS suhoor notification carries the suhoor body" || bad "suhoor notification body not found"
 
 # outside Ramadan the range cancel clears them
 adb shell "date 071512002027.00" >/dev/null 2>&1
@@ -89,6 +95,8 @@ adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 40
 adb shell dumpsys alarm > $O/alarms_outside.txt 2>&1
 M=$(grep -c "com.sakeena.ACTION_ALARM_SUHOOR" $O/alarms_outside.txt)
-[ "$M" -eq 0 ] && say "PASS no suhoor alarms armed outside Ramadan" || say "FAIL $M suhoor alarms still armed outside Ramadan"
+[ "$M" -eq 0 ] && say "PASS no suhoor alarms armed outside Ramadan" || bad "$M suhoor alarms still armed outside Ramadan"
 
 say "done"
+if [ "$FAILED" -ne 0 ]; then say "VERDICT: FAIL"; exit 1; fi
+say "VERDICT: PASS"
