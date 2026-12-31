@@ -5,6 +5,7 @@
     <double name="flutter.longitude" value="33.8116" />
     <boolean name="flutter.ramadan_mode" value="true" />
     <string name="flutter.city_name">Hurghada</string>
+    <boolean name="permissions_granted" value="true" />
     <double name="flutter.latitude" value="27.2579" />
     <long name="flutter.pre_ramadan_theme" value="0" />
 </map>
