@@ -81,11 +81,18 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
         child: SafeArea(
           child: _isLoading
               ? const Center(child: CircularProgressIndicator(color: Colors.white))
-              : Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 40),
+              : Column(
+                  children: [
+                    // The content scrolls and the continue button stays pinned to
+                    // the bottom. On a 320x640 phone the old fixed column pushed
+                    // the button off the screen, and the page could not scroll, so
+                    // a first-run user had no way past this screen at all.
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 16),
                       // Logo
                       Container(
                         width: 120,
@@ -157,41 +164,51 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         isRequired: false,
                         onRequest: _requestNotification,
                       ),
-                      const Spacer(),
-                      // Continue Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: _canContinue ? _onContinue : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFD4AF37),
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            disabledBackgroundColor: Colors.grey,
-                          ),
-                          child: const Text(
-                            'متابعة',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      if (!_canContinue)
-                        Text(
-                          'يرجى السماح بصلاحية الموقع للمتابعة',
-                          style: TextStyle(
-                            color: Colors.orange.shade200,
-                            fontSize: 12,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Continue Button
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              onPressed: _canContinue ? _onContinue : null,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFD4AF37),
+                                foregroundColor: Colors.black,
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                disabledBackgroundColor: Colors.grey,
+                              ),
+                              child: const Text(
+                                'متابعة',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
+                          const SizedBox(height: 16),
+                          if (!_canContinue)
+                            Text(
+                              'يرجى السماح بصلاحية الموقع للمتابعة',
+                              style: TextStyle(
+                                color: Colors.orange.shade200,
+                                fontSize: 12,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
         ),
       ),
