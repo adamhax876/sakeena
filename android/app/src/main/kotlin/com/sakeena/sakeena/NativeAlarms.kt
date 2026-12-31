@@ -14,12 +14,22 @@ import org.json.JSONObject
 object NativeAlarms {
     private const val TAG = "NativeAlarms"
     private const val STORE = "sakeena_native_alarms"
+    private const val DAY_MILLIS = 24L * 60L * 60L * 1000L
 
-    private fun pendingIntent(context: Context, action: String, requestCode: Int, ramadan: Boolean = false): PendingIntent {
+    private fun pendingIntent(
+        context: Context,
+        action: String,
+        requestCode: Int,
+        ramadan: Boolean = false,
+        title: String? = null,
+        body: String? = null
+    ): PendingIntent {
         val intent = Intent(context, AdhanAlarmReceiver::class.java).apply {
             this.action = action
             putExtra(AdhanAlarmReceiver.EXTRA_ALARM_ID, requestCode)
             putExtra(AdhanAlarmReceiver.EXTRA_IS_RAMADAN, ramadan)
+            if (title != null) putExtra(AdhanAlarmReceiver.EXTRA_TITLE, title)
+            if (body != null) putExtra(AdhanAlarmReceiver.EXTRA_BODY, body)
         }
         return PendingIntent.getBroadcast(
             context, requestCode, intent,
@@ -28,10 +38,18 @@ object NativeAlarms {
     }
 
     /** Arms the alarm only. Does not touch the store (used by BootReceiver). */
-    fun arm(context: Context, action: String, requestCode: Int, timeMillis: Long, ramadan: Boolean = false): Boolean {
+    fun arm(
+        context: Context,
+        action: String,
+        requestCode: Int,
+        timeMillis: Long,
+        ramadan: Boolean = false,
+        title: String? = null,
+        body: String? = null
+    ): Boolean {
         return try {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val pi = pendingIntent(context, action, requestCode, ramadan)
+            val pi = pendingIntent(context, action, requestCode, ramadan, title, body)
             // setAlarmClock needs no exact-alarm permission and is exempt from Doze.
             am.setAlarmClock(AlarmManager.AlarmClockInfo(timeMillis, pi), pi)
             true
@@ -41,14 +59,61 @@ object NativeAlarms {
         }
     }
 
-    fun schedule(context: Context, action: String, requestCode: Int, timeMillis: Long, ramadan: Boolean = false): Boolean {
-        val ok = arm(context, action, requestCode, timeMillis, ramadan)
+    fun schedule(
+        context: Context,
+        action: String,
+        requestCode: Int,
+        timeMillis: Long,
+        ramadan: Boolean = false,
+        title: String? = null,
+        body: String? = null,
+        repeatDays: Int = 0
+    ): Boolean {
+        val ok = arm(context, action, requestCode, timeMillis, ramadan, title, body)
         if (ok) {
             val prefs = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
-            val json = JSONObject().put("action", action).put("time", timeMillis).put("ramadan", ramadan)
+            val json = JSONObject()
+                .put("action", action)
+                .put("time", timeMillis)
+                .put("ramadan", ramadan)
+            if (title != null) json.put("title", title)
+            if (body != null) json.put("body", body)
+            if (repeatDays > 0) json.put("repeatDays", repeatDays)
             prefs.edit().putString(requestCode.toString(), json.toString()).apply()
         }
         return ok
+    }
+
+    /**
+     * After a repeating reminder fires, arm its next occurrence from the saved
+     * entry, so the reminder keeps working even when the app is never opened.
+     * One-shot alarms are dropped from the store instead.
+     */
+    fun rescheduleFromSaved(context: Context, requestCode: Int) {
+        try {
+            val prefs = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+            val saved = prefs.getString(requestCode.toString(), null) ?: return
+            val json = JSONObject(saved)
+            val repeatDays = json.optInt("repeatDays", 0)
+            if (repeatDays <= 0) {
+                prefs.edit().remove(requestCode.toString()).apply()
+                return
+            }
+            var next = json.getLong("time") + repeatDays * DAY_MILLIS
+            val now = System.currentTimeMillis()
+            while (next <= now) next += repeatDays * DAY_MILLIS
+            val action = json.getString("action")
+            val title = json.optString("title", null)
+            val body = json.optString("body", null)
+            val ramadan = json.optBoolean("ramadan", false)
+            if (arm(context, action, requestCode, next, ramadan, title, body)) {
+                json.put("time", next)
+                prefs.edit().putString(requestCode.toString(), json.toString()).apply()
+                Log.d(TAG, "Re-armed reminder $requestCode for $next")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error re-arming reminder $requestCode", e)
+        }
     }
 
     fun cancel(context: Context, requestCode: Int) {
@@ -77,7 +142,15 @@ object NativeAlarms {
                 val json = JSONObject(value as String)
                 val time = json.getLong("time")
                 if (time > now) {
-                    arm(context, json.getString("action"), key.toInt(), time, json.optBoolean("ramadan", false))
+                    arm(
+                        context,
+                        json.getString("action"),
+                        key.toInt(),
+                        time,
+                        json.optBoolean("ramadan", false),
+                        json.optString("title", null),
+                        json.optString("body", null)
+                    )
                 } else {
                     editor.remove(key)
                 }

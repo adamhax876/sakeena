@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'prayer_time_service.dart';
+import 'native_audio_service.dart';
 import '../constants/app_constants.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -280,14 +281,10 @@ class AdhanAlarmService {
     final testTime = DateTime.now().add(const Duration(minutes: 1));
     debugPrint('Scheduling TEST adhan alarm for $testTime');
     
-    await AndroidAlarmManager.oneShotAt(
-      testTime,
-      999,  // Special ID for test alarm
-      adhanAlarmCallback,
-      exact: true,
-      wakeup: true,
-      allowWhileIdle: true,
-    );
+    // Same native path as the real adhan, so the test button exercises exactly
+    // what will play at prayer time.
+    await AndroidAlarmManager.cancel(999);
+    await NativeAudioService.instance.scheduleAdhanAlarm(testTime, 999);
     
     debugPrint('Test alarm scheduled for 1 minute from now');
   }
@@ -308,15 +305,16 @@ class AdhanAlarmService {
         debugPrint('Warning: Exact alarm permission not granted. Alarm may be inexact.');
       }
 
-      await AndroidAlarmManager.oneShotAt(
-        prayerTime,
-        id,
-        adhanAlarmCallback,
-        exact: true,
-        wakeup: true,
-        allowWhileIdle: true,
-        rescheduleOnReboot: true,
-      );
+      // Arm through the native receiver, not the Dart callback: the plugin's
+      // callback needs the Flutter engine to start, and realme UI / MIUI
+      // force-stop the app when it is swiped away, so the engine never starts
+      // and the adhan never plays. The native path is a manifest-declared
+      // BroadcastReceiver, which the OS delivers without the process running.
+      await AndroidAlarmManager.cancel(id);
+      final armed = await NativeAudioService.instance.scheduleAdhanAlarm(prayerTime, id);
+      if (!armed) {
+        debugPrint('Error: native adhan alarm $id for $prayerNameAr was not armed');
+      }
     } catch (e) {
       debugPrint('Error scheduling alarm for $prayerName: $e');
     }
@@ -389,14 +387,15 @@ class AdhanAlarmService {
       debugPrint('Scheduling ${isRamadan ? "Tahajjud" : "Last Third"} alarm for $lastThirdTime');
       
       try {
-        await AndroidAlarmManager.oneShotAt(
+        await NativeAudioService.instance.cancelAlarm(710);
+        await NativeAudioService.instance.scheduleReminder(
           lastThirdTime,
           710,
-          lastThirdCallback,
-          exact: true,
-          wakeup: true,
-          allowWhileIdle: true,
-          rescheduleOnReboot: true,
+          title: isRamadan ? 'صلاة التهجد 🌙' : 'قيام الليل 🌃',
+          body: isRamadan
+              ? 'حان وقت صلاة التهجد - قم فصلّ'
+              : 'وقت استجابة الدعاء وقيام الليل',
+          repeatDays: 1,
         );
       } catch (e) {
         debugPrint('Error scheduling Last Third alarm: $e');
@@ -425,14 +424,13 @@ class AdhanAlarmService {
     debugPrint('Scheduling Kahf alarm for $fridayMorning');
     
     try {
-      await AndroidAlarmManager.oneShotAt(
+      await NativeAudioService.instance.cancelAlarm(720);
+      await NativeAudioService.instance.scheduleReminder(
         fridayMorning,
         720,
-        kahfCallback,
-        exact: true,
-        wakeup: true,
-        allowWhileIdle: true,
-        rescheduleOnReboot: true,
+        title: 'تذكير سورة الكهف 📖',
+        body: 'ليلة الجمعة - لا تنسَ قراءة سورة الكهف',
+        repeatDays: 7,
       );
     } catch (e) {
       debugPrint('Error scheduling Kahf alarm: $e');
@@ -455,14 +453,13 @@ class AdhanAlarmService {
     debugPrint('Scheduling Monday fasting alarm for $sundayEvening');
     
     try {
-      await AndroidAlarmManager.oneShotAt(
+      await NativeAudioService.instance.cancelAlarm(730);
+      await NativeAudioService.instance.scheduleReminder(
         sundayEvening,
         730,
-        mondayFastingCallback,
-        exact: true,
-        wakeup: true,
-        allowWhileIdle: true,
-        rescheduleOnReboot: true,
+        title: 'تذكير صيام السنة 🌙',
+        body: 'غداً الإثنين - يوم صيام السنة',
+        repeatDays: 7,
       );
     } catch (e) {
       debugPrint('Error scheduling Monday fasting alarm: $e');
@@ -485,14 +482,13 @@ class AdhanAlarmService {
     debugPrint('Scheduling Thursday fasting alarm for $wednesdayEvening');
     
     try {
-      await AndroidAlarmManager.oneShotAt(
+      await NativeAudioService.instance.cancelAlarm(740);
+      await NativeAudioService.instance.scheduleReminder(
         wednesdayEvening,
         740,
-        thursdayFastingCallback,
-        exact: true,
-        wakeup: true,
-        allowWhileIdle: true,
-        rescheduleOnReboot: true,
+        title: 'تذكير صيام السنة 🌙',
+        body: 'غداً الخميس - يوم صيام السنة',
+        repeatDays: 7,
       );
     } catch (e) {
       debugPrint('Error scheduling Thursday fasting alarm: $e');
@@ -523,14 +519,14 @@ class AdhanAlarmService {
         debugPrint('Scheduling Azkar alarm for ${entry.key} at $reminderTime');
         
         try {
-          await AndroidAlarmManager.oneShotAt(
+          final alarmId = baseId++;
+          await NativeAudioService.instance.cancelAlarm(alarmId);
+          await NativeAudioService.instance.scheduleReminder(
             reminderTime,
-            baseId++,
-            azkarCallback,
-            exact: true,
-            wakeup: true,
-            allowWhileIdle: true,
-            rescheduleOnReboot: true,
+            alarmId,
+            title: 'أذكار ما بعد الصلاة 📿',
+            body: 'لا تنس قراءة الأذكار - تقبل الله طاعتكم',
+            repeatDays: 1,
           );
         } catch (e) {
           debugPrint('Error scheduling Azkar alarm for ${entry.key}: $e');

@@ -3,7 +3,15 @@ name: Build and check
 on:
   push:
     branches: ['fix/**']
+  # Publishing is never automatic. A push builds and verifies; replacing the
+  # pre-release asset requires someone to run this workflow by hand with
+  # publish=true, so a push cannot silently swap the file under a tester.
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Replace the test APK on the pre-release'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -77,4 +85,183 @@ jobs:
         if: always()
         with:
           name: smoke-output
+          path: smoke-out/
+
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Drop the Windows-only Java path (CI only)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
+      - name: Install Android platforms
+        run: |
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | $SM --licenses >/dev/null || true
+          $SM "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"
+      - name: Write signing material from repository secrets
+        run: |
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/sakeena-release.jks
+          {
+            echo "storeFile=sakeena-release.jks"
+            echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
+            echo "keyAlias=${{ secrets.KEY_ALIAS }}"
+            echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+          } > android/key.properties
+      - name: Point Gradle at the mirror of Maven Central
+        # Maven Central keeps answering this runner with HTTP 429 for
+        # javawriter and asm, which the Android Gradle plugin itself needs
+        # before any app code compiles. The mirror serves the same artifacts
+        # and does not throttle. The Flutter tool own included Gradle build
+        # forbids project repositories, so the mirror is added to each
+        # build settings-level repositories, which is where it looks.
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url mirrorUrl }
+              }
+          }
+          GRADLE
+      - run: flutter pub get
+      - name: Shrink bundled images
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check pillow
+          python3 tool/shrink_images.py
+      - name: Generate the app version constant from pubspec
+        run: python3 tool/gen_version.py
+      - name: Build release APK (arm64)
+        # Both ABIs: arm64 for modern phones and arm for the 32-bit phones that
+        # are still common in Egypt. With only android-arm64 the "universal"
+        # app-release.apk was arm64-only and would have locked those users out.
+        run: flutter build apk --release --target-platform android-arm64,android-arm
+      - name: Check the built APK
+        run: |
+          ls -la build/app/outputs/flutter-apk/
+          # Name the arm64 APK explicitly. The old glob matched four files, so
+          # aapt2 and apksigner rejected the extra arguments, printed nothing,
+          # and the pipe to head hid the failure: a green job that verified nothing.
+          APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging "$APK" | head -3
+          $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakeena-release-apk
+          path: build/app/outputs/flutter-apk/*release*.apk
+          retention-days: 14
+      - name: Publish the test build as a pre-release
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The universal APK: one file that installs on 64-bit and 32-bit phones.
+          cp build/app/outputs/flutter-apk/app-release.apk sakeena-1.0.1.apk
+          gh release create "sakeena-1.0.1-test" --repo "${{ github.repository }}" --target "${{ github.sha }}" --prerelease --title "Sakeena 1.0.1 test build" --notes "Test build for Adam (versionCode 2). Temporary: deleted once he has installed it." || true
+          gh release upload "sakeena-1.0.1-test" sakeena-1.0.1.apk --clobber --repo "${{ github.repository }}"
+
+  # Release-mode test, deliberately in two jobs. The shipped APK is arm-only,
+  # so the x86_64 emulator cannot install it: this builds the same release
+  # code for x86_64 and runs the identical smoke script against it, which
+  # answers "has the release build ever actually run" in a way the debug job
+  # cannot. The build and the emulator are separate jobs because an emulator
+  # started in the same job right after a Gradle release build never finished
+  # booting, twice, the second time with a 15 minute boot timeout. The debug
+  # smoke job, which only downloads an artifact, boots the same image fine.
+  build-release-x64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.24.5
+          channel: stable
+          cache: true
+      - name: Drop the Windows-only Java path (CI only)
+        run: sed -i "/^org.gradle.java.home/d" android/gradle.properties
+      - name: Install Android platforms
+        run: |
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | $SM --licenses >/dev/null || true
+          $SM "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"
+      - name: Write signing material from repository secrets
+        run: |
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/sakeena-release.jks
+          {
+            echo "storeFile=sakeena-release.jks"
+            echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
+            echo "keyAlias=${{ secrets.KEY_ALIAS }}"
+            echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+          } > android/key.properties
+      - name: Point Gradle at the mirror of Maven Central
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'GRADLE'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url mirrorUrl }
+              }
+          }
+          GRADLE
+      - run: flutter pub get
+      - name: Shrink bundled images
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check pillow
+          python3 tool/shrink_images.py
+      - name: Generate the app version constant from pubspec
+        run: python3 tool/gen_version.py
+      - name: Build release APK for the emulator (x86_64)
+        run: flutter build apk --release --target-platform android-x64
+      - name: Show what was built
+        run: |
+          ls -l build/app/outputs/flutter-apk/
+          $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging build/app/outputs/flutter-apk/app-x86_64-release.apk | head -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sakeena-release-x64-apk
+          path: build/app/outputs/flutter-apk/*x86_64*release*.apk
+          retention-days: 7
+
+  smoke-release:
+    needs: build-release-x64
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sakeena-release-x64-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Emulator smoke test (release build)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-boot-timeout: 900
+          script: bash .github/ci/smoke.sh
+        env:
+          SMOKE_APK: app-x86_64-release.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-release-output
           path: smoke-out/

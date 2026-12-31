@@ -2,7 +2,6 @@ class AppConstants {
   // App Info
   static const String appName = 'سكينة';
   static const String appNameEn = 'Sakeena';
-  static const String appVersion = '1.0.0';
   
   // Morning Broadcast Time (Fixed at 7 AM)
   static const int morningBroadcastHour = 7;
@@ -104,6 +103,7 @@ class AppConstants {
   static const String keyDarkMode = 'dark_mode';
   static const String keyRamadanMode = 'ramadan_mode';
   static const String keyAutoRamadanMode = 'auto_ramadan_mode';
+  static const String keyTahajjudReminder = 'tahajjud_reminder';
   static const String keyMondayFastingReminder = 'monday_fasting_reminder';
   static const String keyThursdayFastingReminder = 'thursday_fasting_reminder';
   static const String keyWhiteDaysReminder = 'white_days_reminder';

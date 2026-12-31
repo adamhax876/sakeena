@@ -25,8 +25,6 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
   Future<void> _checkPermissions() async {
     final locationStatus = await Permission.location.status;
     final notificationStatus = await Permission.notification.status;
-    final alarmStatus = await Permission.scheduleExactAlarm.status;
-    final batteryStatus = await Permission.ignoreBatteryOptimizations.status;
 
     setState(() {
       _locationGranted = locationStatus.isGranted;

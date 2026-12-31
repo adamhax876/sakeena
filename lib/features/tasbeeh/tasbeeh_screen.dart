@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/utils/arabic_digits.dart';
+
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
 
@@ -113,7 +115,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('ما شاء الله! 🎉'),
-        content: Text('أكملت $_targetCount ${_currentDhikr}'),
+        content: Text('أكملت ${arabicDigits(_targetCount)} ${_currentDhikr}'),
         actions: [
           TextButton(
             onPressed: () {
@@ -259,7 +261,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                '$_count',
+                                arabicDigits(_count),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 64,
@@ -267,7 +269,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
                                 ),
                               ),
                               Text(
-                                'من $_targetCount',
+                                'من ${arabicDigits(_targetCount)}',
                                 style: TextStyle(
                                   color: Colors.white.withOpacity(0.8),
                                   fontSize: 16,
@@ -301,7 +303,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> with SingleTickerProvider
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'المجموع: $_totalCount',
+                    'المجموع: ${arabicDigits(_totalCount)}',
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
                 ],

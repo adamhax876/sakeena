@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../core/constants/capture_flags.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -73,8 +74,12 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
               ).animate()
-                .fadeIn(duration: 600.ms)
-                .scale(begin: const Offset(0.8, 0.8), end: const Offset(1, 1), duration: 600.ms),
+                .fadeIn(duration: CaptureFlags.entry)
+                .scale(
+                  begin: const Offset(0.8, 0.8),
+                  end: const Offset(1, 1),
+                  duration: CaptureFlags.entry,
+                ),
               
               const SizedBox(height: 30),
               
@@ -94,8 +99,8 @@ class _SplashScreenState extends State<SplashScreen> {
                   ],
                 ),
               ).animate()
-                .fadeIn(delay: 300.ms, duration: 600.ms)
-                .slideY(begin: 0.3, end: 0),
+                .fadeIn(delay: CaptureFlags.entryDelay, duration: CaptureFlags.entry)
+                .slideY(begin: 0.3, end: 0, duration: CaptureFlags.entry),
               
               const SizedBox(height: 50),
               

@@ -3,8 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/services/settings_provider.dart';
 import '../../core/services/hijri_service.dart';
-import '../../core/services/audio_service.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/constants/app_version.dart';
+import 'alarm_reliability_screen.dart';
 import '../../core/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import '../../core/services/native_audio_service.dart';
@@ -188,41 +189,25 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) => settings.setKahfReminder(value),
                 ),
                 const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('قيام الليل'),
-                  subtitle: const Text('تذكير في الثلث الأخير من الليل'),
-                  secondary: const Icon(Icons.nights_stay),
-                  value: settings.lastThirdReminder,
-                  onChanged: (value) => settings.setLastThirdReminder(value),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: Row(
-                    children: [
-                      const Text('صلاة التهجد'),
-                      if (!HijriService.instance.isRamadan) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade300,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Text('رمضان فقط', style: TextStyle(fontSize: 10, color: Colors.grey)),
-                        ),
-                      ],
-                    ],
+                // One row per season: رمضان shows التهجد, the rest of the year
+                // shows قيام الليل. They are the same night reminder, so showing
+                // both made it look like two switches that fought each other.
+                if (HijriService.instance.isRamadan)
+                  SwitchListTile(
+                    title: const Text('صلاة التهجد'),
+                    subtitle: const Text('تذكير بصلاة التهجد في الثلث الأخير من الليل'),
+                    secondary: const Icon(Icons.self_improvement),
+                    value: settings.tahajjudReminder,
+                    onChanged: (value) => settings.setTahajjudReminder(value),
+                  )
+                else
+                  SwitchListTile(
+                    title: const Text('قيام الليل'),
+                    subtitle: const Text('تذكير في الثلث الأخير من الليل'),
+                    secondary: const Icon(Icons.nights_stay),
+                    value: settings.lastThirdReminder,
+                    onChanged: (value) => settings.setLastThirdReminder(value),
                   ),
-                  subtitle: Text(HijriService.instance.isRamadan 
-                    ? 'تذكير بصلاة التهجد في رمضان'
-                    : 'يُفعّل تلقائياً في رمضان'),
-                  secondary: Icon(Icons.self_improvement, 
-                    color: HijriService.instance.isRamadan ? null : Colors.grey),
-                  value: HijriService.instance.isRamadan ? settings.lastThirdReminder : false,
-                  onChanged: HijriService.instance.isRamadan 
-                    ? (value) => settings.setLastThirdReminder(value)
-                    : null,
-                ),
                 const Divider(height: 1),
                 SwitchListTile(
                   title: const Text('أذكار بعد الصلاة'),
@@ -403,28 +388,9 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showKeepAliveHelp(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('عشان الأذان ميقفلش'),
-        content: const Text(
-          'بعض الموبايلات (ريلمي، أوبو، شاومي، فيفو) بتقفل أي تطبيق لما تسحبه من الشاشة.\n\n'
-          '1. شغّل "التشغيل التلقائي" (Auto-start) لسكينة.\n'
-          '2. من إعدادات البطارية اختار "بدون قيود".\n'
-          '3. افتح الأخيرة (Recents) واضغط مطولاً على سكينة واختار "قفل" (Lock).\n\n'
-          'بعد كده اضغط "جرّب الأذان بعد دقيقة" واتأكد.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق')),
-          ElevatedButton(
-            onPressed: () async {
-              await NativeAudioService.instance.openAutoStartSettings();
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('افتح الإعدادات'),
-          ),
-        ],
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AlarmReliabilityScreen()),
     );
   }
 
@@ -568,7 +534,7 @@ class _AboutSection extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.mosque),
             title: const Text(AppConstants.appName),
-            subtitle: Text('الإصدار ${AppConstants.appVersion}'),
+            subtitle: Text('الإصدار $kAppVersion ($kAppBuildNumber)'),
           ),
           const Divider(height: 1),
           ListTile(

@@ -48,13 +48,44 @@ class _QiblaScreenState extends State<QiblaScreen> with TickerProviderStateMixin
   StreamSubscription<CompassEvent>? _compassSub;
 
   void _listenToCompass() {
+    // A screenshot build can pin the heading; without a magnetometer the compass
+    // would otherwise sit on "loading" forever in a headless browser.
+    final seeded = PrayerTimeService.seedHeading;
+    if (seeded != null) {
+      _heading = seeded;
+      return;
+    }
     _compassSub = FlutterCompass.events?.listen((event) {
-      if (mounted) {
-        setState(() {
-          _heading = event.heading;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _heading = event.heading;
+      });
+      _maybeVibrate(event.heading);
     });
+  }
+
+  /// Haptic feedback belongs to a heading change, not to a rebuild: doing it in
+  /// build() fired on every repaint and could throw on phones with no vibrator.
+  void _maybeVibrate(double? heading) {
+    final qibla = _qiblaDirection ?? PrayerTimeService.instance.qiblaDirection;
+    if (heading == null || qibla == null) return;
+    var angle = qibla - heading;
+    if (angle < 0) angle += 360;
+    if (angle > 180) angle -= 360;
+    final offset = angle.abs();
+    try {
+      if (offset < 5 && !_hasVibrated) {
+        Vibration.vibrate(duration: 500, amplitude: 255);
+        _hasVibrated = true;
+      } else if (offset < 15 && !_hasVibrated) {
+        Vibration.vibrate(duration: 200, amplitude: 128);
+        _hasVibrated = true;
+      } else if (offset >= 15) {
+        _hasVibrated = false;
+      }
+    } catch (_) {
+      // No vibrator, or vibration not permitted: nothing to do.
+    }
   }
 
   double? _calculateQiblaAngle() {
@@ -67,6 +98,9 @@ class _QiblaScreenState extends State<QiblaScreen> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
+    // Prayer times may finish loading after this screen opens; pick the bearing
+    // up here so the marker is not lost for the whole session.
+    _qiblaDirection ??= PrayerTimeService.instance.qiblaDirection;
     final qiblaAngle = _calculateQiblaAngle();
     final isAccurate = qiblaAngle != null && qiblaAngle.abs() < 5;
 
@@ -435,17 +469,6 @@ class _QiblaScreenState extends State<QiblaScreen> with TickerProviderStateMixin
 
   Widget _buildAccuracyStatus(double angle, bool isAccurate) {
     final isClose = angle.abs() < 15;
-    
-    // Vibrate when close to Qibla
-    if (isAccurate && !_hasVibrated) {
-      Vibration.vibrate(duration: 500, amplitude: 255);  // Strong vibration
-      _hasVibrated = true;
-    } else if (isClose && !_hasVibrated) {
-      Vibration.vibrate(duration: 200, amplitude: 128);  // Medium vibration
-      _hasVibrated = true;
-    } else if (!isAccurate && !isClose) {
-      _hasVibrated = false;
-    }
     
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),

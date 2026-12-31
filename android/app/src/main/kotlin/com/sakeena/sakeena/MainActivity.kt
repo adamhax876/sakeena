@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -82,13 +83,51 @@ class MainActivity: FlutterActivity() {
                 }
                 "schedulePreMaghribQuranAlarm" -> {
                     val timeMillis = call.argument<Long>("timeMillis") ?: 0L
-                    val success = scheduleNativePreMaghribQuranAlarm(timeMillis)
+                    val alarmId = call.argument<Int>("alarmId") ?: 760
+                    val success = scheduleNativePreMaghribQuranAlarm(timeMillis, alarmId)
                     result.success(success)
                 }
                 "scheduleIftarCannonAlarm" -> {
                     val timeMillis = call.argument<Long>("timeMillis") ?: 0L
-                    val success = scheduleNativeIftarCannonAlarm(timeMillis)
+                    val alarmId = call.argument<Int>("alarmId") ?: 761
+                    val success = scheduleNativeIftarCannonAlarm(timeMillis, alarmId)
                     result.success(success)
+                }
+                "cancelAlarmRange" -> {
+                    val from = call.argument<Int>("from") ?: 0
+                    val to = call.argument<Int>("to") ?: 0
+                    for (id in from..to) NativeAlarms.cancel(this, id)
+                    result.success(true)
+                }
+                "scheduleReminder" -> {
+                    val timeMillis = call.argument<Long>("timeMillis") ?: 0L
+                    val alarmId = call.argument<Int>("alarmId") ?: 0
+                    val title = call.argument<String>("title") ?: ""
+                    val body = call.argument<String>("body") ?: ""
+                    val repeatDays = call.argument<Int>("repeatDays") ?: 0
+                    val success = NativeAlarms.schedule(
+                        this,
+                        AdhanAlarmReceiver.ACTION_REMINDER,
+                        alarmId,
+                        timeMillis,
+                        false,
+                        title,
+                        body,
+                        repeatDays
+                    )
+                    result.success(success)
+                }
+                "extractRawAudio" -> {
+                    val name = call.argument<String>("name") ?: ""
+                    try {
+                        result.success(extractRawAudio(name))
+                    } catch (error: Exception) {
+                        result.error("extract_failed", error.message, null)
+                    }
+                }
+                "deleteCachedAudio" -> {
+                    val name = call.argument<String>("name") ?: ""
+                    result.success(deleteCachedAudio(name))
                 }
                 "openAutoStartSettings" -> {
                     result.success(openAutoStartSettings())
@@ -152,13 +191,47 @@ class MainActivity: FlutterActivity() {
     private fun scheduleNativeBroadcastAlarm(timeMillis: Long): Boolean =
         NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_BROADCAST, 9999, timeMillis)
 
-    private fun scheduleNativePreMaghribQuranAlarm(timeMillis: Long): Boolean =
-        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_PRE_MAGHRIB_QURAN, 760, timeMillis)
+    private fun scheduleNativePreMaghribQuranAlarm(timeMillis: Long, alarmId: Int = 760): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_PRE_MAGHRIB_QURAN, alarmId, timeMillis)
 
-    private fun scheduleNativeIftarCannonAlarm(timeMillis: Long): Boolean =
-        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_IFTAR_CANNON, 761, timeMillis)
+    private fun scheduleNativeIftarCannonAlarm(timeMillis: Long, alarmId: Int = 761): Boolean =
+        NativeAlarms.schedule(this, AdhanAlarmReceiver.ACTION_PLAY_IFTAR_CANNON, alarmId, timeMillis)
 
     private fun cancelNativeAlarm(alarmId: Int) {
         NativeAlarms.cancel(this, alarmId)
+    }
+
+    /**
+     * Copies a bundled res/raw track into the cache and returns its path, so the
+     * Dart player can play it. Returns null when the resource is missing.
+     */
+    private fun extractRawAudio(name: String): String? {
+        val fileName = name.substringAfterLast('/')
+        if (fileName.isEmpty()) return null
+        val resourceId = resources.getIdentifier(fileName.substringBeforeLast('.', fileName), "raw", packageName)
+        if (resourceId == 0) {
+            Log.w(TAG, "no res/raw resource for $fileName")
+            return null
+        }
+        val directory = File(cacheDir, "audio")
+        if (!directory.exists() && !directory.mkdirs()) return null
+        val target = File(directory, fileName)
+        if (target.exists() && target.length() > 0) return target.absolutePath
+        val temporary = File(directory, "$fileName.part")
+        resources.openRawResource(resourceId).use { input ->
+            temporary.outputStream().use { output -> input.copyTo(output) }
+        }
+        if (target.exists()) target.delete()
+        if (!temporary.renameTo(target)) {
+            temporary.delete()
+            return null
+        }
+        return target.absolutePath
+    }
+
+    /** Removes the cache copy made by [extractRawAudio]. */
+    private fun deleteCachedAudio(name: String): Boolean {
+        val target = File(File(cacheDir, "audio"), name.substringAfterLast('/'))
+        return !target.exists() || target.delete()
     }
 }

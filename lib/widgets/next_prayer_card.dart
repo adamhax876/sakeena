@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../core/utils/arabic_digits.dart';
+
 class NextPrayerCard extends StatefulWidget {
   final String prayerName;
   final DateTime? prayerTime;
@@ -60,7 +62,11 @@ class _NextPrayerCardState extends State<NextPrayerCard> {
     final minutes = duration.inMinutes.remainder(60);
     final seconds = duration.inSeconds.remainder(60);
     
-    return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    return arabicDigits(
+      '${hours.toString().padLeft(2, '0')}:'
+      '${minutes.toString().padLeft(2, '0')}:'
+      '${seconds.toString().padLeft(2, '0')}',
+    );
   }
 
   @override

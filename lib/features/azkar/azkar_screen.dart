@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/utils/arabic_digits.dart';
 
 class AzkarScreen extends StatefulWidget {
   const AzkarScreen({super.key});
@@ -260,7 +261,9 @@ class _AzkarCardState extends State<_AzkarCard> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          _completed ? 'تم ✓' : '$_remainingCount / ${widget.count}',
+                          _completed
+                              ? 'تم ✓'
+                              : '${arabicDigits(_remainingCount)} / ${arabicDigits(widget.count)}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,

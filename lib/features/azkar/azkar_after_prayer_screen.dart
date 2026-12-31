@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:provider/provider.dart';
-import '../../core/services/settings_provider.dart';
-import '../../core/theme/app_theme.dart';
 
 class AzkarAfterPrayerScreen extends StatelessWidget {
   const AzkarAfterPrayerScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsProvider>();
-    final theme = Theme.of(context);
     
     return Scaffold(
       appBar: AppBar(

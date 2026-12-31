@@ -1,22 +1,25 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'core/services/settings_provider.dart';
+import 'core/constants/capture_flags.dart';
 import 'core/services/prayer_time_service.dart';
 import 'core/services/hijri_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/adhan_alarm_service.dart';
-import 'core/services/background_notification_service.dart';
 import 'core/services/foreground_notification_service.dart';
 import 'features/home/home_screen.dart';
 import 'features/prayer_times/prayer_times_screen.dart';
 import 'features/tasbeeh/tasbeeh_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/quran/quran_screen.dart';
 import 'features/azkar/azkar_screen.dart';
 import 'features/azkar/azkar_after_prayer_screen.dart';
 import 'features/calendar/calendar_screen.dart';
+import 'features/ramadan/ramadan_1448_screen.dart';
 import 'features/quran_khatm/quran_khatm_screen.dart';
 import 'features/onboarding/permissions_screen.dart';
 import 'features/splash/splash_screen.dart';
@@ -27,6 +30,9 @@ import 'core/services/native_adhan_scheduler.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 void main() async {
+  // Read a test build's seeded location before the router rewrites the URL.
+  PrayerTimeService.seedFromUri(Uri.base);
+  CaptureFlags.readFromUri(Uri.base);
   WidgetsFlutterBinding.ensureInitialized();
   
   // Initialize date formatting for Arabic locale
@@ -36,11 +42,21 @@ void main() async {
   final settingsProvider = SettingsProvider();
   await settingsProvider.initialize();
   
-  // Initialize notification service
-  await NotificationService.instance.initialize();
-  
+  // Initialize notification service. A plugin that is missing or refuses on this
+  // platform must not take the whole app down with it: the screens still work and
+  // the user can still read prayer times, so log it and carry on.
+  try {
+    await NotificationService.instance.initialize();
+  } catch (e) {
+    debugPrint('Main: notification service unavailable: $e');
+  }
+
   // Initialize adhan alarm service
-  await AdhanAlarmService.instance.initialize();
+  try {
+    await AdhanAlarmService.instance.initialize();
+  } catch (e) {
+    debugPrint('Main: adhan alarm service unavailable: $e');
+  }
   
   // Check if permissions were granted before
   final prefs = await SharedPreferences.getInstance();
@@ -137,43 +153,74 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     // - In Ramadan: Tahajjud is enabled (same timing: 2hrs before Fajr)
     // - Outside Ramadan: Qiyam is enabled
     // Both use lastThirdReminder setting but with different labels
-    if (fajr != null && widget.settingsProvider.lastThirdReminder) {
+    // Tahajjud and Qiyam al-Layl are the same night reminder with two seasons:
+    // Ramadan runs صلاة التهجد, the rest of the year runs قيام الليل. Only one
+    // of them is ever active, and each has its own switch.
+    final nightReminderOn = isRamadan
+        ? widget.settingsProvider.tahajjudReminder
+        : widget.settingsProvider.lastThirdReminder;
+    if (fajr != null && nightReminderOn) {
       await AdhanAlarmService.instance.scheduleLastThirdAlarm(fajr, isRamadan: isRamadan);
+    } else {
+      await NativeAudioService.instance.cancelAlarm(710);
     }
     
     if (widget.settingsProvider.kahfReminder) {
       await AdhanAlarmService.instance.scheduleKahfAlarm();
+    } else {
+      await NativeAudioService.instance.cancelAlarm(720);
     }
     if (widget.settingsProvider.mondayFastingReminder) {
       await AdhanAlarmService.instance.scheduleMondayFastingAlarm();
+    } else {
+      await NativeAudioService.instance.cancelAlarm(730);
     }
     if (widget.settingsProvider.thursdayFastingReminder) {
       await AdhanAlarmService.instance.scheduleThursdayFastingAlarm();
+    } else {
+      await NativeAudioService.instance.cancelAlarm(740);
     }
     if (widget.settingsProvider.azkarAfterPrayer) {
       await AdhanAlarmService.instance.scheduleAzkarAlarms();
+    } else {
+      // Azkar uses one alarm per prayer, ids 750-754.
+      for (var id = 750; id < 760; id++) {
+        await NativeAudioService.instance.cancelAlarm(id);
+      }
     }
     
     // Schedule Ramadan-specific alarms using NATIVE AlarmManager (most reliable)
     // Pre-Maghrib Quran: 44 minutes before Maghrib
     // Iftar Cannon: 10 seconds before Maghrib
+    // Ramadan's two daily alarms are armed for the whole month, not just today,
+    // so they fire on days Adam never opens the app. Each day gets its own alarm
+    // id (762.. for pre-Maghrib, 800.. for the cannon) and its own Maghrib from
+    // timesFor(), so the time follows the real sunset instead of drifting.
     if (isRamadan) {
-      final maghrib = PrayerTimeService.instance.maghrib;
-      if (maghrib != null) {
-        // Pre-Maghrib Quran: 42 minutes 25 seconds before Maghrib
+      final now = DateTime.now();
+      final times = PrayerTimeService.instance;
+      var armed = 0;
+      for (var day = 0; day < 30; day++) {
+        final maghrib = times.timesFor(now.add(Duration(days: day)))?.maghrib;
+        if (maghrib == null) continue;
         final quranTime = maghrib.subtract(const Duration(minutes: 42, seconds: 25));
-        if (quranTime.isAfter(DateTime.now())) {
-          await NativeAudioService.instance.schedulePreMaghribQuranAlarm(quranTime);
-          debugPrint('Main: Scheduled native Pre-Maghrib Quran alarm at $quranTime');
+        if (quranTime.isAfter(now)) {
+          await NativeAudioService.instance
+              .schedulePreMaghribQuranAlarm(quranTime, alarmId: 762 + day);
+          armed++;
         }
-        
-        // Iftar Cannon: 10 seconds before Maghrib
         final cannonTime = maghrib.subtract(const Duration(seconds: 10));
-        if (cannonTime.isAfter(DateTime.now())) {
-          await NativeAudioService.instance.scheduleIftarCannonAlarm(cannonTime);
-          debugPrint('Main: Scheduled native Iftar Cannon alarm at $cannonTime');
+        if (cannonTime.isAfter(now)) {
+          await NativeAudioService.instance
+              .scheduleIftarCannonAlarm(cannonTime, alarmId: 800 + day);
+          armed++;
         }
       }
+      debugPrint('Main: Armed $armed Ramadan alarms across the next 30 days');
+    } else {
+      // Outside Ramadan nothing should still be waiting to play.
+      await NativeAudioService.instance.cancelAlarmRange(760, 791);
+      await NativeAudioService.instance.cancelAlarmRange(800, 829);
     }
     
     // Cancel any existing static notification (ID 999) to avoid duplicates
@@ -183,11 +230,11 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     await PrayerTimeService.instance.saveNextPrayerInfo();
     
     // Start foreground service for real-time countdown updates (every second)
-    print('Main: Initializing Foreground Service...');
+    debugPrint('Main: Initializing Foreground Service...');
     await ForegroundNotificationService.instance.initialize();
-    print('Main: Starting Foreground Service...');
+    debugPrint('Main: Starting Foreground Service...');
     await ForegroundNotificationService.instance.startService();
-    print('Main: Foreground Service Started.');
+    debugPrint('Main: Foreground Service Started.');
     
     if (mounted) setState(() {});
   }
@@ -266,6 +313,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
         }
         
         return MaterialApp(
+          scaffoldMessengerKey: appScaffoldMessengerKey,
           title: 'سكينة',
           debugShowCheckedModeBanner: false,
           theme: settings.currentTheme,
@@ -275,7 +323,10 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
             '/azkar': (context) => const AzkarScreen(),
             '/azkar_after_prayer': (context) => const AzkarAfterPrayerScreen(),
             '/calendar': (context) => const CalendarScreen(),
+            '/ramadan1448': (context) => const Ramadan1448Screen(),
             '/quran_khatm': (context) => const QuranKhatmScreen(),
+            '/quran': (context) => const QuranScreen(),
+            '/tasbeeh': (context) => const TasbeehScreen(),
           },
           builder: (context, child) {
             return Directionality(
@@ -333,7 +384,25 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
+  /// Which tab the app opens on. Always the home tab in a normal build: this
+  /// only moves when a test passes --dart-define=INITIAL_TAB=settings (or, on
+  /// the web, ?tab=settings in the URL). Used to take screenshots of the other
+  /// tabs without driving the UI.
+  int _currentIndex = _initialTabIndex();
+
+  static int _initialTabIndex() {
+    var raw = const String.fromEnvironment('INITIAL_TAB');
+    if (raw.isEmpty && kIsWeb) {
+      raw = Uri.base.queryParameters['tab'] ?? '';
+    }
+    return switch (raw) {
+      'prayer' => 1,
+      'qibla' => 2,
+      'tasbeeh' => 3,
+      'settings' => 4,
+      _ => 0,
+    };
+  }
 
   // All screens including Qibla
   final List<Widget> _screens = const [

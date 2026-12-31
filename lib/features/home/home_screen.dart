@@ -11,6 +11,8 @@ import '../../core/theme/theme_decorations.dart';
 import '../../widgets/prayer_card.dart';
 import '../../widgets/date_header.dart';
 import '../../widgets/next_prayer_card.dart';
+import '../../widgets/khatm_card.dart';
+import '../../widgets/ramadan_guide_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -221,7 +223,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         timeRemaining: prayerService.timeUntilNextPrayer,
                       ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
+
+                      // Quran khatm planner entry point
+                      const KhatmCard().animate().fadeIn(delay: 250.ms),
+
+                      const SizedBox(height: 12),
+
+                      // Ramadan 1448 guide (dates, Laylat al-Qadr, Eid)
+                      const RamadanGuideCard().animate().fadeIn(delay: 260.ms),
+
+                      const SizedBox(height: 8),
 
                       // Location
                       Row(
@@ -548,6 +560,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildQuickActions(BuildContext context) {
     return Column(
       children: [
+        SizedBox(
+          width: double.infinity,
+          child: _QuickActionButton(
+            icon: Icons.auto_stories_outlined,
+            label: 'المصحف',
+            onTap: () {
+              Navigator.pushNamed(context, '/quran');
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -584,7 +607,6 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 12),
         Row(
           children: [
-            const Expanded(child: SizedBox()), // Empty space for centering
             Expanded(
               child: _QuickActionButton(
                 icon: Icons.auto_stories,
@@ -594,7 +616,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ),
-            const Expanded(child: SizedBox()), // Empty space for centering
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.menu_book_outlined,
+                label: 'ختمة القرآن',
+                onTap: () {
+                  Navigator.pushNamed(context, '/quran_khatm');
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickActionButton(
+                icon: Icons.radio_button_checked,
+                label: 'السبحة',
+                onTap: () {
+                  Navigator.pushNamed(context, '/tasbeeh');
+                },
+              ),
+            ),
           ],
         ),
       ],
