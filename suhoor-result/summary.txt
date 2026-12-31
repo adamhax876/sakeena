@@ -3,8 +3,8 @@ PASS install (fresh, no prefs)
 info date now: Sat Feb 20 12:00:00 EET 2027
 info gps fixed to Hurghada
 info focus after launch: com.sakeena.sakeena
-info screen 320x640
-info focus:   mCurrentFocus=Window{96ee6da u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+info screen 1080x1920
+info focus:   mCurrentFocus=Window{52e979a u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
 info services line: AdhanAlarmService initialized
 info hijri line: Current Hijri month = 9, Ramadan month = 9, isRamadan = true
 info battery prompt line: 
