@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'hijri_service.dart';
@@ -15,6 +16,8 @@ Future<void> scheduleNativeAdhanWindow({int days = 14}) async {
 
     final now = DateTime.now();
     var count = 0;
+    final widgetItems = <Map<String, Object>>[];
+    const names = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
     for (var day = 0; day < days; day++) {
       final date = now.add(Duration(days: day));
       final times = service.timesFor(date);
@@ -29,6 +32,10 @@ Future<void> scheduleNativeAdhanWindow({int days = 14}) async {
       ];
       for (final prayer in prayers) {
         if (prayer.$1.isAfter(now)) {
+          widgetItems.add({
+            'name': names[prayer.$2 - 1],
+            'time': prayer.$1.millisecondsSinceEpoch,
+          });
           // id = day * 10 + prayer number (1..5). Day 0 keeps the old ids 1..5.
           await NativeAudioService.instance.scheduleAdhanAlarm(
             prayer.$1,
@@ -39,6 +46,7 @@ Future<void> scheduleNativeAdhanWindow({int days = 14}) async {
         }
       }
     }
+    await NativeAudioService.instance.updateWidgetSchedule(jsonEncode(widgetItems));
     debugPrint('Scheduled $count native adhan alarms for the next $days days');
   } catch (e) {
     debugPrint('Error scheduling native adhan window: $e');
