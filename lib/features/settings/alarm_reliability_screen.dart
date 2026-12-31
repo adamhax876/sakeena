@@ -52,7 +52,7 @@ class _AlarmReliabilityScreenState extends State<AlarmReliabilityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('خلّي الأذان يشتغل')),
+      appBar: AppBar(title: const Text('الأذان مش شغال؟')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
