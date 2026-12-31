@@ -68,3 +68,16 @@ jobs:
         with:
           name: suhoor-check
           path: suhoor-out/
+      - name: Publish the summary into the branch
+        if: always()
+        run: |
+          mkdir -p suhoor-result
+          cp suhoor-out/summary.txt suhoor-result/summary.txt 2>/dev/null || echo "no summary" > suhoor-result/summary.txt
+          cp suhoor-out/alarms_ramadan.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/alarms_outside.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/notif.txt suhoor-result/ 2>/dev/null || true
+          git config user.name "sakeena-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -f suhoor-result
+          git commit -m "suhoor result $(date -u +%FT%TZ)" || true
+          git push origin HEAD:test/suhoor-1.0.4 || true
