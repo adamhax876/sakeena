@@ -29,6 +29,7 @@ cat > $O/seed.xml <<XML
 <double name="flutter.longitude" value="33.8116" />
 <string name="flutter.city_name">Hurghada</string>
 <string name="flutter.country_name">Egypt</string>
+<boolean name="permissions_granted" value="true" />
 <boolean name="flutter.ramadan_mode" value="true" />
 <boolean name="flutter.auto_ramadan_mode" value="true" />
 </map>
