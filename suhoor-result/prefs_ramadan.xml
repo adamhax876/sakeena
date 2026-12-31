@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="flutter.country_name">Egypt</string>
+    <boolean name="flutter.auto_ramadan_mode" value="true" />
+    <double name="flutter.longitude" value="33.8116" />
+    <boolean name="flutter.ramadan_mode" value="true" />
+    <string name="flutter.city_name">Hurghada</string>
+    <double name="flutter.latitude" value="27.2579" />
+    <long name="flutter.pre_ramadan_theme" value="0" />
+</map>

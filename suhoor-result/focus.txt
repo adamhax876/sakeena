@@ -1,0 +1,1 @@
+  mCurrentFocus=Window{8d2160b u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
