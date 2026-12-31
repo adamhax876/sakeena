@@ -49,7 +49,10 @@ class AppColors {
   
   // Text Colors
   static const Color textPrimary = Color(0xFF212121);
-  static const Color textSecondary = Color(0xFF757575);
+  /// #6B6B6B instead of #757575: 4.23:1 on the classic page was just under
+  /// WCAG AA for small text, this clears it at 4.89:1 and still reads as the
+  /// quieter grey next to #212121 body text.
+  static const Color textSecondary = Color(0xFF6B6B6B);
   static const Color textPrimaryDark = Color(0xFFE0E0E0);
   static const Color textSecondaryDark = Color(0xFF9E9E9E);
   
@@ -234,6 +237,16 @@ class AppTheme {
     }
   }
 
+  /// Ink for text sitting on [background]: white or near-black, whichever
+  /// reads better. Sunset's orange only clears 4.5:1 with dark ink (5.54:1);
+  /// every other theme's primary is dark enough for white.
+  static Color onColor(Color background) {
+    final l = background.computeLuminance();
+    final onWhite = 1.05 / (l + 0.05);
+    final onBlack = (l + 0.05) / 0.05;
+    return onWhite >= onBlack ? Colors.white : Colors.black;
+  }
+
   static ThemeData _buildTheme(
     Color primary,
     Color secondary,
@@ -317,7 +330,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
-          foregroundColor: Colors.white,
+          foregroundColor: onColor(primary),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

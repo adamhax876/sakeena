@@ -48,6 +48,13 @@ class _QiblaScreenState extends State<QiblaScreen> with TickerProviderStateMixin
   StreamSubscription<CompassEvent>? _compassSub;
 
   void _listenToCompass() {
+    // A screenshot build can pin the heading; without a magnetometer the compass
+    // would otherwise sit on "loading" forever in a headless browser.
+    final seeded = PrayerTimeService.seedHeading;
+    if (seeded != null) {
+      _heading = seeded;
+      return;
+    }
     _compassSub = FlutterCompass.events?.listen((event) {
       if (!mounted) return;
       setState(() {

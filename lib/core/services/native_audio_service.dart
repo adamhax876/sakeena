@@ -77,6 +77,33 @@ class NativeAudioService {
     }
   }
   
+  /// Arms a reminder alarm that the native receiver turns into a notification.
+  ///
+  /// [repeatDays] re-arms the same alarm that many days later each time it fires,
+  /// so weekly reminders keep working even when the app is never opened again.
+  Future<bool> scheduleReminder(
+    DateTime time,
+    int alarmId, {
+    required String title,
+    required String body,
+    int repeatDays = 0,
+  }) async {
+    try {
+      final result = await _channel.invokeMethod<bool>('scheduleReminder', {
+        'timeMillis': time.millisecondsSinceEpoch,
+        'alarmId': alarmId,
+        'title': title,
+        'body': body,
+        'repeatDays': repeatDays,
+      });
+      debugPrint('NativeAudioService: Armed reminder $alarmId at $time (native=$result)');
+      return result ?? false;
+    } catch (e) {
+      debugPrint('NativeAudioService: Error arming reminder $alarmId: $e');
+      return false;
+    }
+  }
+
   /// Opens the maker-specific auto-start page (Realme/Oppo/Xiaomi...) or the app settings page.
   Future<String> openAutoStartSettings() async {
     try {
@@ -104,11 +131,12 @@ class NativeAudioService {
   
   /// Schedule a native Android alarm to play Pre-Maghrib Quran at the specified time.
   /// Uses Android's AlarmManager with setAlarmClock for highest priority (like Adhan).
-  Future<bool> schedulePreMaghribQuranAlarm(DateTime time) async {
+  Future<bool> schedulePreMaghribQuranAlarm(DateTime time, {int alarmId = 760}) async {
     try {
       final timeMillis = time.millisecondsSinceEpoch;
       final result = await _channel.invokeMethod<bool>('schedulePreMaghribQuranAlarm', {
         'timeMillis': timeMillis,
+        'alarmId': alarmId,
       });
       debugPrint('NativeAudioService: Scheduled Pre-Maghrib Quran alarm at $time');
       return result ?? false;
@@ -120,11 +148,12 @@ class NativeAudioService {
   
   /// Schedule a native Android alarm to play Iftar Cannon at the specified time.
   /// Uses Android's AlarmManager with setAlarmClock for highest priority (like Adhan).
-  Future<bool> scheduleIftarCannonAlarm(DateTime time) async {
+  Future<bool> scheduleIftarCannonAlarm(DateTime time, {int alarmId = 761}) async {
     try {
       final timeMillis = time.millisecondsSinceEpoch;
       final result = await _channel.invokeMethod<bool>('scheduleIftarCannonAlarm', {
         'timeMillis': timeMillis,
+        'alarmId': alarmId,
       });
       debugPrint('NativeAudioService: Scheduled Iftar Cannon alarm at $time');
       return result ?? false;
@@ -134,6 +163,16 @@ class NativeAudioService {
     }
   }
   
+  /// Cancel every alarm id in [from]..[to], used when a whole month of Ramadan
+  /// alarms has to go (Ramadan ended, or the location moved).
+  Future<void> cancelAlarmRange(int from, int to) async {
+    try {
+      await _channel.invokeMethod('cancelAlarmRange', {'from': from, 'to': to});
+    } catch (e) {
+      debugPrint('NativeAudioService: Error cancelling alarms $from-$to: $e');
+    }
+  }
+
   /// Cancel a previously scheduled alarm.
   Future<void> cancelAlarm(int alarmId) async {
     try {

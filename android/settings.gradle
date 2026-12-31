@@ -10,6 +10,10 @@ pluginManagement {
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
 
     repositories {
+        // Maven Central throttles the CI runner with HTTP 429, and the Kotlin
+        // and Android Gradle plugins are resolved right here. The mirror serves
+        // the same artifacts and does not throttle, so it is tried first.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         google()
         mavenCentral()
         gradlePluginPortal()
