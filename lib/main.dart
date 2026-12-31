@@ -201,8 +201,18 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
       final times = PrayerTimeService.instance;
       var armed = 0;
       for (var day = 0; day < 30; day++) {
-        final maghrib = times.timesFor(now.add(Duration(days: day)))?.maghrib;
+        final dayTimes = times.timesFor(now.add(Duration(days: day)));
+        final maghrib = dayTimes?.maghrib;
         if (maghrib == null) continue;
+        final fajr = dayTimes?.fajr;
+        if (fajr != null) {
+          final suhoorTime = fajr.subtract(const Duration(minutes: 30));
+          if (suhoorTime.isAfter(now)) {
+            await NativeAudioService.instance
+                .scheduleSuhoorAlarm(suhoorTime, alarmId: 830 + day);
+            armed++;
+          }
+        }
         final quranTime = maghrib.subtract(const Duration(minutes: 42, seconds: 25));
         if (quranTime.isAfter(now)) {
           await NativeAudioService.instance
@@ -221,6 +231,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
       // Outside Ramadan nothing should still be waiting to play.
       await NativeAudioService.instance.cancelAlarmRange(760, 791);
       await NativeAudioService.instance.cancelAlarmRange(800, 829);
+      await NativeAudioService.instance.cancelAlarmRange(830, 859);
     }
     
     // Cancel any existing static notification (ID 999) to avoid duplicates
