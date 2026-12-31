@@ -57,10 +57,18 @@ launch() {
 
 # ---- 1. inside Ramadan
 set_date "022012002027.00"
-seed_prefs
 geo
+# first launch so the app creates its own prefs folder, then seed the location
+# into it and relaunch, the way the release smoke test does it
+launch
+seed_prefs
 launch
 adb logcat -d > $O/logcat_ramadan.txt 2>&1
+adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus > $O/focus.txt 2>&1
+adb shell cat $PREFS > $O/prefs_ramadan.xml 2>&1
+say "info focus: $(cat $O/focus.txt | tr -d '\r')"
+say "info hijri line: $(grep -m1 'HijriService: Current Hijri month' $O/logcat_ramadan.txt | sed 's/^.*: //')"
+say "info armed line: $(grep -m1 'Armed .* Ramadan alarms' $O/logcat_ramadan.txt | sed 's/^.*: //')"
 adb shell dumpsys alarm > $O/alarms_ramadan.txt 2>&1
 N=$(grep -c "com.sakeena.ACTION_ALARM_SUHOOR" $O/alarms_ramadan.txt)
 [ "$N" -gt 0 ] && say "PASS suhoor alarms armed inside Ramadan ($N entries in dumpsys alarm)" || say "FAIL no suhoor alarms armed inside Ramadan"
