@@ -142,6 +142,18 @@ class MainActivity: FlutterActivity() {
                     PrayerWidgetProvider.saveSchedule(this, json)
                     result.success(true)
                 }
+                "scheduleSuhoorAlarm" -> {
+                    val timeMillis = call.argument<Long>("timeMillis") ?: 0L
+                    val alarmId = call.argument<Int>("alarmId") ?: 830
+                    val ok = NativeAlarms.schedule(
+                        this,
+                        AdhanAlarmReceiver.ACTION_SUHOOR_REMINDER,
+                        alarmId,
+                        timeMillis,
+                        false
+                    )
+                    result.success(ok)
+                }
                 else -> result.notImplemented()
             }
         }
