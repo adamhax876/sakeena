@@ -79,6 +79,9 @@ jobs:
           cp suhoor-out/alarms_ramadan.txt suhoor-result/ 2>/dev/null || true
           cp suhoor-out/alarms_outside.txt suhoor-result/ 2>/dev/null || true
           cp suhoor-out/notif.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/logcat_ramadan.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/prefs_ramadan.xml suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/focus.txt suhoor-result/ 2>/dev/null || true
           git config user.name "sakeena-ci"
           git config user.email "ci@users.noreply.github.com"
           git add -f suhoor-result
