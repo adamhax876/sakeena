@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Suhoor alarm check for Sakeena - clean install, no pre-seeded preferences.
+#
+# This is the acceptance test for "arm the alarms before asking for the battery
+# exemption": a fresh install, onboarding tapped through by the test, the battery
+# prompt dismissed without answering, and the Ramadan/suhoor alarms still armed.
+P=com.sakeena.sakeena
+O=suhoor-out
+mkdir -p $O
+S=$O/summary.txt
+: > $S
+say() { echo "$*" | tee -a $S; }
+
+shot() { adb exec-out screencap -p > $O/$1.png 2>/dev/null; }
+
+focus_pkg() { adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed 's/.*u0 //;s/\/.*//' | tr -d '\r'; }
+
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+say "device sdk $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+
+# a genuinely clean install: no data, no preferences
+adb uninstall $P >/dev/null 2>&1
+adb install -g app-release.apk > $O/install.txt 2>&1 && say "PASS install (fresh, no prefs)" || say "FAIL install"
+adb shell appops set $P SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
+adb shell settings put global auto_time 0 >/dev/null 2>&1
+adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
+adb shell service call alarm 3 s16 Africa/Cairo >/dev/null 2>&1
+adb shell "date 022012002027.00" >/dev/null 2>&1
+say "info date now: $(adb shell date | tr -d '\r')"
+adb emu geo fix 33.8116 27.2579 >/dev/null 2>&1 && say "info gps fixed to Hurghada" || say "info gps fix failed"
+
+adb logcat -c
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 30
+shot 01-onboarding
+say "info focus after launch: $(focus_pkg)"
+
+# tap through onboarding: the continue button sits low on the screen
+SIZE=$(adb shell wm size | tr -d '\r' | sed 's/.*: //')
+W=${SIZE%x*}; H=${SIZE#*x}
+say "info screen ${W}x${H}"
+X=$((W/2))
+for frac in 88 80 72; do
+  Y=$((H*frac/100))
+  adb shell input tap $X $Y >/dev/null 2>&1
+  sleep 10
+  shot "02-after-tap-$frac"
+  if adb logcat -d 2>/dev/null | grep -q 'Main: Armed'; then
+    say "info arming reached after tap at ${frac}%"
+    break
+  fi
+done
+
+# the battery prompt may now own the screen; dismissing it must not matter
+if [ "$(focus_pkg)" != "$P" ]; then
+  say "info dialog stole focus: $(focus_pkg)"
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+  sleep 3
+  say "info focus after back: $(focus_pkg)"
+fi
+sleep 25
+shot 03-final
+
+adb logcat -d > $O/logcat_ramadan.txt 2>&1
+adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus > $O/focus.txt 2>&1
+adb shell cat /data/data/$P/shared_prefs/FlutterSharedPreferences.xml > $O/prefs_ramadan.xml 2>&1
+say "info focus: $(cat $O/focus.txt | tr -d '\r')"
+say "info services line: $(grep -m1 'AdhanAlarmService initialized' $O/logcat_ramadan.txt | sed 's/^.*: //')"
+say "info hijri line: $(grep -m1 'HijriService: Current Hijri month' $O/logcat_ramadan.txt | sed 's/^.*: //')"
+say "info battery prompt line: $(grep -m1 'Requesting battery optimization exemption' $O/logcat_ramadan.txt | sed 's/^.*: //')"
+say "info armed line: $(grep -m1 'Armed .* Ramadan alarms' $O/logcat_ramadan.txt | sed 's/^.*: //')"
+adb shell dumpsys alarm > $O/alarms_ramadan.txt 2>&1
+N=$(grep -c "com.sakeena.ACTION_ALARM_SUHOOR" $O/alarms_ramadan.txt)
+[ "$N" -gt 0 ] && say "PASS suhoor alarms armed on a clean install with the prompt dismissed ($N entries)" || say "FAIL no suhoor alarms armed on a clean install"
+
+# the receiver still posts the right text
+adb logcat -c
+adb shell am broadcast -a com.sakeena.ACTION_ALARM_SUHOOR -n $P/.AdhanAlarmReceiver --ei alarm_id 830 > $O/broadcast.txt 2>&1
+sleep 10
+adb shell dumpsys notification --noredact > $O/notif.txt 2>&1
+grep -q "وقت السحور" $O/notif.txt && say "PASS suhoor notification posted with the suhoor title" || say "FAIL suhoor notification title not found"
+grep -q "باقي نص ساعة على الفجر" $O/notif.txt && say "PASS suhoor notification carries the suhoor body" || say "FAIL suhoor notification body not found"
+
+# outside Ramadan the range cancel clears them
+adb shell "date 071512002027.00" >/dev/null 2>&1
+say "info date now: $(adb shell date | tr -d '\r')"
+adb shell am force-stop $P
+adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 40
+adb shell dumpsys alarm > $O/alarms_outside.txt 2>&1
+M=$(grep -c "com.sakeena.ACTION_ALARM_SUHOOR" $O/alarms_outside.txt)
+[ "$M" -eq 0 ] && say "PASS no suhoor alarms armed outside Ramadan" || say "FAIL $M suhoor alarms still armed outside Ramadan"
+
+say "done"
