@@ -1,0 +1,90 @@
+name: Suhoor alarm check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['test/**']
+
+permissions:
+  contents: write
+
+jobs:
+  suhoor:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+      - name: Drop the Windows-only Java path (CI only)
+        run: sed -i '/^org.gradle.java.home/d' android/gradle.properties
+      - name: Install Android platforms
+        run: |
+          SM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)
+          yes | $SM --licenses >/dev/null || true
+          $SM "platforms;android-33" "platforms;android-34" "build-tools;34.0.0"
+      - name: Restore the release keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/sakeena-release.jks
+          printf 'storeFile=sakeena-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KS_PASS" "$KEY_ALIAS" "$KEY_PASS" > android/key.properties
+      - run: flutter pub get
+      - name: Build an x86_64 release APK
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000"
+        run: |
+          for attempt in 1 2 3; do
+            echo "attempt $attempt"
+            if flutter build apk --release --target-platform android-x64; then exit 0; fi
+            sleep 45
+          done
+          echo "::error::x64 release build failed after 3 attempts"; exit 1
+      - name: Stage the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk ./app-release.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the suhoor check
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash .github/ci/suhoor_check.sh
+      - name: Show the result
+        if: always()
+        run: cat suhoor-out/summary.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suhoor-check
+          path: suhoor-out/
+      - name: Publish the summary into the branch
+        if: always()
+        run: |
+          mkdir -p suhoor-result
+          cp suhoor-out/summary.txt suhoor-result/summary.txt 2>/dev/null || echo "no summary" > suhoor-result/summary.txt
+          cp suhoor-out/alarms_ramadan.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/alarms_outside.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/notif.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/logcat_ramadan.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/prefs_ramadan.xml suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/focus.txt suhoor-result/ 2>/dev/null || true
+          cp suhoor-out/*.png suhoor-result/ 2>/dev/null || true
+          git config user.name "sakeena-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git add -f suhoor-result
+          git commit -m "suhoor result $(date -u +%FT%TZ)" || true
+          git push origin HEAD:${{ github.ref_name }} || true
