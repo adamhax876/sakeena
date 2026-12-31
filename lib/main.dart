@@ -111,6 +111,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && !_showPermissions && !_showSplash) {
       PrayerTimeService.instance.refreshPrayerTimes();
       _scheduleNativeAdhanAlarms();
+      _scheduleRamadanAlarms();
       if (mounted) setState(() {});
     }
   }
@@ -125,9 +126,10 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
   }
 
   Future<void> _initializeServices() async {
-    // Request battery optimization exemption on every app start
-    await _requestBatteryOptimization();
-    
+    // Arm everything first. The permission prompts at the end open system dialogs
+    // whose await does not return until the user answers, and a user who dismisses
+    // one must still get their alarms.
+
     // Initialize AdhanAlarmService FIRST (before scheduling alarms)
     await AdhanAlarmService.instance.initialize();
     
@@ -189,6 +191,35 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
       }
     }
     
+    // Ramadan's own alarms (suhoor, pre-Maghrib Quran, iftar cannon)
+    await _scheduleRamadanAlarms();
+    
+    // Cancel any existing static notification (ID 999) to avoid duplicates
+    await NotificationService.instance.cancelNotification(999);
+    
+    // Save next prayer info to SharedPreferences for foreground service
+    await PrayerTimeService.instance.saveNextPrayerInfo();
+    
+    // Start foreground service for real-time countdown updates (every second)
+    debugPrint('Main: Initializing Foreground Service...');
+    await ForegroundNotificationService.instance.initialize();
+    debugPrint('Main: Starting Foreground Service...');
+    await ForegroundNotificationService.instance.startService();
+    debugPrint('Main: Foreground Service Started.');
+
+    // Everything is armed. Only now ask, and re-arm whichever way it is answered.
+    unawaited(_requestBatteryOptimizationAndRearm());
+
+    if (mounted) setState(() {});
+  }
+
+
+  /// Ramadan's daily alarms: suhoor (fajr - 30 min), pre-Maghrib Quran
+  /// (maghrib - 42:25) and the iftar cannon (maghrib - 10 s), armed for the whole
+  /// month so they fire on days nobody opens the app. Outside Ramadan the same
+  /// ranges are cleared. Kept separate from _initializeServices so the permission
+  /// prompt and the resume path can re-arm without repeating the whole startup.
+  Future<void> _scheduleRamadanAlarms() async {
     // Schedule Ramadan-specific alarms using NATIVE AlarmManager (most reliable)
     // Pre-Maghrib Quran: 44 minutes before Maghrib
     // Iftar Cannon: 10 seconds before Maghrib
@@ -196,6 +227,7 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     // so they fire on days Adam never opens the app. Each day gets its own alarm
     // id (762.. for pre-Maghrib, 800.. for the cannon) and its own Maghrib from
     // timesFor(), so the time follows the real sunset instead of drifting.
+    final isRamadan = HijriService.instance.isRamadan;
     if (isRamadan) {
       final now = DateTime.now();
       final times = PrayerTimeService.instance;
@@ -233,21 +265,6 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
       await NativeAudioService.instance.cancelAlarmRange(800, 829);
       await NativeAudioService.instance.cancelAlarmRange(830, 859);
     }
-    
-    // Cancel any existing static notification (ID 999) to avoid duplicates
-    await NotificationService.instance.cancelNotification(999);
-    
-    // Save next prayer info to SharedPreferences for foreground service
-    await PrayerTimeService.instance.saveNextPrayerInfo();
-    
-    // Start foreground service for real-time countdown updates (every second)
-    debugPrint('Main: Initializing Foreground Service...');
-    await ForegroundNotificationService.instance.initialize();
-    debugPrint('Main: Starting Foreground Service...');
-    await ForegroundNotificationService.instance.startService();
-    debugPrint('Main: Foreground Service Started.');
-    
-    if (mounted) setState(() {});
   }
 
   /// Schedule native Android alarms for all prayer times.
@@ -274,33 +291,51 @@ class _SakeenaAppState extends State<SakeenaApp> with WidgetsBindingObserver {
     }
   }
 
-  /// Request battery optimization exemption ONCE only (store in prefs)
+  /// Ask for the battery exemption and the exact-alarm permission, then arm again.
+  /// Called only after everything is already armed, so an unanswered prompt can
+  /// cost the exemption but never the alarms.
+  Future<void> _requestBatteryOptimizationAndRearm() async {
+    await _requestBatteryOptimization();
+    try {
+      await _scheduleNativeAdhanAlarms();
+      await _scheduleRamadanAlarms();
+    } catch (e) {
+      debugPrint('Main: Re-arm after permission prompt failed: $e');
+    }
+  }
+
   Future<void> _requestBatteryOptimization() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final alreadyRequested = prefs.getBool('battery_optimization_requested') ?? false;
-      
+
       if (alreadyRequested) return; // Already asked once, don't bother user again
-      
+
+      // Mark as requested before asking: an unanswered prompt must not make the
+      // app ask again on every single launch.
+      await prefs.setBool('battery_optimization_requested', true);
+
       final batteryStatus = await Permission.ignoreBatteryOptimizations.status;
       if (!batteryStatus.isGranted) {
         debugPrint('Main: Requesting battery optimization exemption...');
-        await Permission.ignoreBatteryOptimizations.request();
+        await Permission.ignoreBatteryOptimizations
+            .request()
+            .timeout(const Duration(seconds: 20), onTimeout: () => batteryStatus);
       }
-      
+
       // Also ensure exact alarm permission
       final alarmStatus = await Permission.scheduleExactAlarm.status;
       if (!alarmStatus.isGranted) {
         debugPrint('Main: Requesting exact alarm permission...');
-        await Permission.scheduleExactAlarm.request();
+        await Permission.scheduleExactAlarm
+            .request()
+            .timeout(const Duration(seconds: 20), onTimeout: () => alarmStatus);
       }
-      
-      // Mark as requested so we don't ask again
-      await prefs.setBool('battery_optimization_requested', true);
     } catch (e) {
       debugPrint('Main: Error requesting battery optimization: $e');
     }
   }
+
 
   void _onPermissionsComplete() {
     setState(() {
