@@ -1,1 +1,1 @@
-  mCurrentFocus=Window{e5674 u0 com.android.settings/com.android.settings.fuelgauge.RequestIgnoreBatteryOptimizations}
+  mCurrentFocus=Window{b37579d u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}

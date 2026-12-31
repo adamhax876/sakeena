@@ -3,12 +3,12 @@ PASS install
 info date now: Sat Feb 20 12:00:00 EET 2027
 info gps fixed to Hurghada
 info prefs: 
-info focus:   mCurrentFocus=Window{e5674 u0 com.android.settings/com.android.settings.fuelgauge.RequestIgnoreBatteryOptimizations}
+info focus:   mCurrentFocus=Window{b37579d u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
 info services line: AdhanAlarmService initialized
 info hijri line: Current Hijri month = 9, Ramadan month = 9, isRamadan = true
-info armed line: 
-FAIL no suhoor alarms armed inside Ramadan
-info: Ramadan alarms armed line: 
+info armed line: Armed 89 Ramadan alarms across the next 30 days
+PASS suhoor alarms armed inside Ramadan (29 entries in dumpsys alarm)
+info: Ramadan alarms armed line: Armed 89 Ramadan alarms across the next 30 days
 PASS suhoor notification posted with the suhoor title
 PASS suhoor notification carries the suhoor body
 info date now: Thu Jul 15 12:00:00 EEST 2027

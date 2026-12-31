@@ -1,11 +1,16 @@
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
     <string name="flutter.country_name">Egypt</string>
-    <boolean name="flutter.permissions_granted" value="true" />
     <boolean name="flutter.auto_ramadan_mode" value="true" />
-    <double name="flutter.longitude" value="33.8116" />
     <boolean name="flutter.ramadan_mode" value="true" />
     <string name="flutter.city_name">Hurghada</string>
+    <string name="flutter.next_prayer_name">asr</string>
+    <boolean name="flutter.is_ramadan_today" value="true" />
     <double name="flutter.latitude" value="27.2579" />
+    <boolean name="flutter.last_third_is_ramadan" value="true" />
+    <boolean name="flutter.permissions_granted" value="true" />
+    <boolean name="flutter.battery_optimization_requested" value="true" />
+    <double name="flutter.longitude" value="33.8116" />
+    <long name="flutter.next_prayer_time" value="1803129240000" />
     <long name="flutter.pre_ramadan_theme" value="0" />
 </map>
