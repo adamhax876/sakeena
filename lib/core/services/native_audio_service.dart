@@ -163,6 +163,22 @@ class NativeAudioService {
     }
   }
   
+  /// Suhoor reminder: 30 minutes before Fajr on every Ramadan day.
+  Future<bool> scheduleSuhoorAlarm(DateTime time, {int alarmId = 830}) async {
+    try {
+      final timeMillis = time.millisecondsSinceEpoch;
+      final result = await _channel.invokeMethod<bool>('scheduleSuhoorAlarm', {
+        'timeMillis': timeMillis,
+        'alarmId': alarmId,
+      });
+      debugPrint('NativeAudioService: Scheduled suhoor alarm at $time');
+      return result ?? false;
+    } catch (e) {
+      debugPrint('NativeAudioService: Error scheduling suhoor alarm: $e');
+      return false;
+    }
+  }
+
   /// Cancel every alarm id in [from]..[to], used when a whole month of Ramadan
   /// alarms has to go (Ramadan ended, or the location moved).
   Future<void> cancelAlarmRange(int from, int to) async {
