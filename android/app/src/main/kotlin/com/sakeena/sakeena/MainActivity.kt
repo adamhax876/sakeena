@@ -137,6 +137,11 @@ class MainActivity: FlutterActivity() {
                     cancelNativeAlarm(alarmId)
                     result.success(true)
                 }
+                "updateWidgetSchedule" -> {
+                    val json = call.argument<String>("json") ?: "[]"
+                    PrayerWidgetProvider.saveSchedule(this, json)
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
