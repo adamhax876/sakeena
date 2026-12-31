@@ -1,0 +1,12 @@
+device sdk 34
+PASS install
+info date now: Sat Feb 20 12:00:00 EET 2027
+info prefs: 
+info gps fixed to Hurghada
+FAIL no suhoor alarms armed inside Ramadan
+info: Ramadan alarms armed line: 
+PASS suhoor notification posted with the suhoor title
+PASS suhoor notification carries the suhoor body
+info date now: Thu Jul 15 12:00:00 EEST 2027
+PASS no suhoor alarms armed outside Ramadan
+done
