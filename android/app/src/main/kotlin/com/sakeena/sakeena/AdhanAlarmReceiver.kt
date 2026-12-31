@@ -25,6 +25,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         const val ACTION_PLAY_IFTAR_CANNON = "com.sakeena.ACTION_ALARM_IFTAR_CANNON"
         /** Reminders (Tahajjud/Qiyam, Kahf, fasting, azkar) post a notification only. */
         const val ACTION_REMINDER = "com.sakeena.ACTION_ALARM_REMINDER"
+        const val ACTION_SUHOOR_REMINDER = "com.sakeena.ACTION_ALARM_SUHOOR"
         const val EXTRA_MUEZZIN_ID = "muezzin_id"
         const val EXTRA_ALARM_ID = "alarm_id"
         const val EXTRA_IS_RAMADAN = "is_ramadan"
@@ -94,6 +95,15 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
             ACTION_PLAY_IFTAR_CANNON -> {
                 Log.d(TAG, "Starting iftar cannon")
                 AdhanAudioService.playIftarCannon(context)
+            }
+            ACTION_SUHOOR_REMINDER -> {
+                Log.d(TAG, "Showing suhoor reminder")
+                showReminderNotification(
+                    context,
+                    501,
+                    "وقت السحور 🌙",
+                    "تسحّروا فإن في السحور بركة. باقي نص ساعة على الفجر"
+                )
             }
             ACTION_REMINDER -> {
                 val requestCode = intent.getIntExtra(EXTRA_ALARM_ID, 0)
