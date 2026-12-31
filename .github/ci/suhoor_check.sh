@@ -35,6 +35,24 @@ adb shell "date 022012002027.00" >/dev/null 2>&1
 say "info date now: $(adb shell date | tr -d '\r')"
 adb emu geo fix 33.8116 27.2579 >/dev/null 2>&1 && say "info gps fixed to Hurghada" || say "info gps fix failed"
 
+PREFS=/data/data/$P/shared_prefs/FlutterSharedPreferences.xml
+UID_APP=$(adb shell stat -c %u /data/data/$P 2>/dev/null | tr -d '\r')
+cat > $O/seed.xml <<XML
+<?xml version="1.0" encoding="utf-8" standalone="yes" ?>
+<map>
+<double name="flutter.latitude" value="27.2579" />
+<double name="flutter.longitude" value="33.8116" />
+<string name="flutter.city_name">Hurghada</string>
+<string name="flutter.country_name">Egypt</string>
+</map>
+XML
+# The location package does not pick up the emulator's geo fix, so the app gets a
+# saved location the way a phone has one. Nothing else is seeded: no permission
+# flag, no battery flag, no Ramadan flag.
+adb push $O/seed.xml /data/local/tmp/seed.xml >/dev/null 2>&1
+adb shell "mkdir -p /data/data/$P/shared_prefs; cat /data/local/tmp/seed.xml > $PREFS; chown $UID_APP:$UID_APP $PREFS; chmod 660 $PREFS; restorecon $PREFS" >/dev/null 2>&1
+say "info seeded location only: $(adb shell grep -c latitude $PREFS 2>/dev/null | tr -d '\r') latitude key(s)"
+
 adb logcat -c
 adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 sleep 30
