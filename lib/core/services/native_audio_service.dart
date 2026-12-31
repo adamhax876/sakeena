@@ -182,5 +182,14 @@ class NativeAudioService {
       debugPrint('NativeAudioService: Error cancelling alarm: $e');
     }
   }
+
+  /// Gives the home-screen widget the coming prayers (JSON list of {name, time}).
+  Future<void> updateWidgetSchedule(String json) async {
+    try {
+      await _channel.invokeMethod('updateWidgetSchedule', {'json': json});
+    } catch (e) {
+      debugPrint('NativeAudioService: Error updating widget schedule: $e');
+    }
+  }
 }
 
