@@ -23,6 +23,10 @@ say "device sdk $(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 # a genuinely clean install: no data, no preferences
 adb uninstall $P >/dev/null 2>&1
 adb install -g app-release.apk > $O/install.txt 2>&1 && say "PASS install (fresh, no prefs)" || bad "install"
+# the default AVD here is 320x640, which overflows the onboarding screen and puts
+# its continue button out of reach; use an ordinary phone's screen instead
+adb shell wm size 1080x1920 >/dev/null 2>&1
+adb shell wm density 420 >/dev/null 2>&1
 adb shell appops set $P SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1
 adb shell settings put global auto_time 0 >/dev/null 2>&1
 adb shell settings put global auto_time_zone 0 >/dev/null 2>&1
@@ -46,7 +50,7 @@ X=$((W/2))
 adb shell input swipe $X $((H*80/100)) $X $((H*25/100)) 300 >/dev/null 2>&1
 sleep 3
 shot 02-scrolled
-for frac in 90 95 85; do
+for frac in 90 95 84 78; do
   Y=$((H*frac/100))
   adb shell input tap $X $Y >/dev/null 2>&1
   sleep 10
