@@ -25,8 +25,8 @@ UID_APP=$(adb shell stat -c %u /data/data/$P 2>/dev/null | tr -d '\r')
 cat > $O/seed.xml <<XML
 <?xml version="1.0" encoding="utf-8" standalone="yes" ?>
 <map>
-<string name="flutter.latitude">27.2579</string>
-<string name="flutter.longitude">33.8116</string>
+<double name="flutter.latitude" value="27.2579" />
+<double name="flutter.longitude" value="33.8116" />
 <string name="flutter.city_name">Hurghada</string>
 <string name="flutter.country_name">Egypt</string>
 <boolean name="flutter.ramadan_mode" value="true" />
@@ -38,6 +38,10 @@ seed_prefs() {
   adb push $O/seed.xml /data/local/tmp/seed.xml >/dev/null 2>&1
   adb shell "mkdir -p /data/data/$P/shared_prefs; cat /data/local/tmp/seed.xml > $PREFS; chown $UID_APP:$UID_APP $PREFS; chmod 660 $PREFS; restorecon $PREFS" >/dev/null 2>&1
   say "info prefs: $(adb shell grep -o 'flutter.city_name">[^<]*' $PREFS | tr -d '\r')"
+}
+
+geo() {
+  adb emu geo fix 33.8116 27.2579 >/dev/null 2>&1 && say "info gps fixed to Hurghada" || say "info gps fix failed"
 }
 
 set_date() {
@@ -54,6 +58,7 @@ launch() {
 # ---- 1. inside Ramadan
 set_date "022012002027.00"
 seed_prefs
+geo
 launch
 adb logcat -d > $O/logcat_ramadan.txt 2>&1
 adb shell dumpsys alarm > $O/alarms_ramadan.txt 2>&1
