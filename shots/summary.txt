@@ -1,0 +1,9 @@
+apk: app-release.apk 76479467
+PASS install
+focus:   mCurrentFocus=Window{3e8c17b u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+info: app not in front, launching once more
+focus2:   mCurrentFocus=Window{434c09a u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+focus home:   mCurrentFocus=Window{434c09a u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+focus ramadan:   mCurrentFocus=Window{434c09a u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+focus qadr:   mCurrentFocus=Window{4892598 u0 com.android.settings/com.android.settings.fuelgauge.RequestIgnoreBatteryOptimizations}
+FAIL crash in logcat
