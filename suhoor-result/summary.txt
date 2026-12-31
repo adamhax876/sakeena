@@ -1,0 +1,17 @@
+device sdk 34
+PASS install (fresh, no prefs)
+info date now: Sat Feb 20 12:00:00 EET 2027
+info gps fixed to Hurghada
+info focus after launch: com.sakeena.sakeena
+info screen 320x640
+info focus:   mCurrentFocus=Window{cff5b62 u0 com.sakeena.sakeena/com.sakeena.sakeena.MainActivity}
+info services line: AdhanAlarmService initialized
+info hijri line: Current Hijri month = 9, Ramadan month = 9, isRamadan = true
+info battery prompt line: 
+info armed line: 
+FAIL no suhoor alarms armed on a clean install
+PASS suhoor notification posted with the suhoor title
+PASS suhoor notification carries the suhoor body
+info date now: Thu Jul 15 12:00:00 EEST 2027
+PASS no suhoor alarms armed outside Ramadan
+done
